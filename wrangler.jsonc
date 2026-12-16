@@ -1,0 +1,16 @@
+{
+  // Cloudflare Workers: publica o aplicativo (dist/) e as funções de rotas (/api/*).
+  "name": "iplay-route",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "FIREBASE_PROJECT_ID": "iplay-route"
+  },
+  "observability": { "enabled": true }
+}

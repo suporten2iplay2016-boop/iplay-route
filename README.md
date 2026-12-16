@@ -31,13 +31,13 @@ ainda não foi calculado e o serviço está fora, o valor aparece com o selo **E
 5. **Authentication > Configurações > Domínios autorizados**: adicione `iplay-route.pages.dev` (e o domínio próprio, se houver).
 6. **Configurações do projeto > Seus apps > Web (</>)**: registre o app e copie o `firebaseConfig` para `src/config.ts`.
 
-### 2. Cloudflare Pages
-1. Em [dash.cloudflare.com](https://dash.cloudflare.com) > **Workers & Pages > Create > Pages > Connect to Git**, escolha o repositório `iplay-route`.
-2. Build command: `npm run build`. Build output directory: `dist`.
-3. **Settings > Variables and Secrets** (Production):
-   - `FIREBASE_PROJECT_ID` = id do projeto Firebase (ex.: `iplay-route`)
-   - `ORS_KEY` (opcional, recomendado) = chave gratuita de [openrouteservice.org](https://openrouteservice.org/dev/#/signup), marcada como *Secret*
-4. Salve e faça um novo deploy. O endereço fica `https://iplay-route.pages.dev`.
+### 2. Cloudflare (Workers, plano gratuito)
+1. Em [dash.cloudflare.com](https://dash.cloudflare.com) > **Workers e Pages > Criar aplicativo > Do repositório Git > Conectar GitHub**, escolha o repositório `iplay-route`.
+2. Comando de build: `npm run build`. Comando de implantação: `npx wrangler deploy` (já vem preenchido). A configuração está em `wrangler.jsonc`, incluindo `FIREBASE_PROJECT_ID`.
+3. Opcional, recomendado: em **Configurações > Variáveis e segredos**, crie o segredo `ORS_KEY` com uma chave gratuita de [openrouteservice.org](https://openrouteservice.org/dev/#/signup) (serviço de rotas reserva).
+4. O endereço fica `https://iplay-route.<subdominio>.workers.dev`. Adicione esse endereço em Firebase > Authentication > Configurações > Domínios autorizados.
+
+A pasta `functions/` também permite publicar pelo Cloudflare Pages (saída `dist`), se preferir.
 
 ### 3. Primeiro acesso
 1. Abra o endereço e entre com a conta Google do administrador.
