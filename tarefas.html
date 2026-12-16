@@ -18,7 +18,7 @@
    LAYOUT slim sidebar + one main column; phone: top bar, off-canvas menu, cards instead of rows */
 :root{--side:#1B1464;--side-ink:#fff;--side-mute:#C9C6F0;--bg:#F3F4F8;--card:#fff;--soft:#F4F5FA;--ink:#14123A;--mute:#646884;--line:#E3E5EE;--acc:#FF6B00;--acc-ink:#1B1464;--acc-tx:#B64F12;--hi:#EC1E8C;
 /* PAPÉIS (1 cor = 1 significado): acc = ação principal/seleção · cinza = neutro (não iniciada, baixa/média) · azul = em andamento · âmbar = aguardando · verde = concluído · vermelho = risco (atrasada, alta/urgente, excluir) · magenta (hi) = só marca */
---s-todo:#9CA2B8;--s-doing:#2F6BFF;--s-wait:#F5B800;--s-done:#12B76A;--s-late:#DC2E48;--deep:#14123A;
+--s-todo:#9CA2B8;--s-doing:#2F6BFF;--s-wait:#F5B800;--s-done:#12B76A;--s-sched:#2F6BFF;--s-late:#DC2E48;--deep:#14123A;
 /* prioridade (cor cheia, uma por nível): baixa = verde-azulado · média = âmbar · alta = laranja · urgente = vermelho */
 --p-low:#0FA3B1;--p-med:#F5B800;--p-high:#FF6B00;
 --mute-bg:color-mix(in srgb,var(--mute) 75%,var(--ink));
@@ -209,7 +209,7 @@ h2.sec{font-size:16px;margin:0 0 10px;font-weight:800}
 .cal button:hover{background:var(--soft)}.cal button.out{color:var(--mute)}
 .cal button.today{box-shadow:inset 0 0 0 1.5px var(--line-ctl)}
 .cal button.sel{background:color-mix(in srgb,var(--acc) 10%,var(--card));box-shadow:inset 0 0 0 2px var(--acc-tx)}
-.cal .dots{display:flex;gap:3px;height:6px}.cal .dots i{width:6px;height:6px;border-radius:50%;background:var(--acc-tx)}.cal .dots i.l{background:var(--s-late)}.cal .dots i.d{background:var(--s-done)}.cal .dots i.r{background:transparent;box-shadow:inset 0 0 0 1.5px var(--acc-tx)}
+.cal .dots{display:flex;gap:3px;height:6px}.cal .dots i{width:6px;height:6px;border-radius:50%;background:var(--s-sched)}.cal .dots i.l{background:var(--s-late)}.cal .dots i.d{background:var(--s-done)}.cal .dots i.r{background:transparent;box-shadow:inset 0 0 0 1.5px var(--s-sched)}
 .rc{display:flex;gap:10px;align-items:center;padding:10px 10px 10px 4px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px}
 .rc .rico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--kc) 14%,var(--card));color:color-mix(in srgb,var(--kc) 50%,var(--ink))}
 .rc .bd{flex:1;min-width:0}.rc .bd b{display:block;line-height:1.3}.rc .bd small{display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:var(--mute);font-size:12px}.rc .bd small .ico{width:13px;height:13px}
@@ -723,7 +723,7 @@ function occurs(r,day){const base=parseL(r.date);if(!base)return false;const b=s
 function nextDate(r){const b=parseL(r.date);let d=sod(b);const t=sod(new Date());const step=x=>{const y=new Date(x);if(r.recur==='monthly')y.setMonth(y.getMonth()+1);else if(r.recur==='weekly')y.setDate(y.getDate()+7);else{y.setDate(y.getDate()+1);if(r.recur==='weekdays')while(y.getDay()===0||y.getDay()===6)y.setDate(y.getDate()+1)}return y};
  d=step(d);while(d<t)d=step(d);return dkey(d)}
 const shortDay=d=>{const l=dayLabel(d);return /^(Hoje|Ontem)/.test(l)?l:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
-function remCard(r,day){const d=remAt(r);const proj=dkey(day)!==r.date;const late=!r.done&&!proj&&d<=new Date();const can=r.by===S.me||isAdmin();const kc=r.done?'var(--s-done)':late?'var(--s-late)':'var(--acc)';
+function remCard(r,day){const d=remAt(r);const proj=dkey(day)!==r.date;const late=!r.done&&!proj&&d<=new Date();const can=r.by===S.me||isAdmin();const kc=r.done?'var(--s-done)':late?'var(--s-late)':'var(--s-sched)';
  return `<div class="rc ${r.done?'done':''}" style="--kc:${kc}"><button class="ck" data-remdone="${esc(r.id)}" ${proj?'disabled':''} aria-label="${r.done?'Reabrir':'Concluir'} lembrete"><span>${r.done?ic('check',14):''}</span></button><span class="rico">${ic(r.phone?'phone':'alarm',20)}</span>
  <div class="bd"><b>${esc(r.title)}</b><span class="rt rt2 ${late?'late':''}">${late?esc(shortDay(d))+' ':''}${r.time?esc(r.time):'8:00'}</span>${remSub(r)?`<small>${esc(remSub(r))}</small>`:''}<small>${ic('team',14)} ${esc(remWho(r))}${r.recur&&r.recur!=='none'?` · ${ic('rep',14)} ${esc(RREC[r.recur]||'')}`:''}${r.note?` · ${esc(r.note)}`:''}</small></div>
  <span class="rt ${late?'late':''}">${late?esc(shortDay(d))+' ':''}${r.time?esc(r.time):'8:00'}</span>${can?`<button class="ed" data-remedit="${esc(r.id)}" aria-label="Editar lembrete">${ic('pen')}</button>`:''}</div>`}
@@ -740,7 +740,7 @@ function vRem(){const now=new Date();const R=S.rm||(S.rm={y:now.getFullYear(),m:
  return `<div class="rmhead"><div class="mpill"><button class="nv" data-rmon="-1" aria-label="Mês anterior">${ic('left',18)}</button><button data-rmon="-1">${mlab(R.y,R.m-1)}</button><button class="on" data-rmon="0">${mlab(R.y,R.m)}</button><button data-rmon="1">${mlab(R.y,R.m+1)}</button><button class="nv" data-rmon="1" aria-label="Próximo mês">${ic('left',18).replace('<svg','<svg style="transform:scaleX(-1)"')}</button></div><button class="btn sm" data-act="rmtoday">Hoje</button></div>
  <div class="kpis k3">${kpi('Vencidos',late.length,'var(--s-late)','warn')}${kpi('Para hoje',today,'var(--acc)','alarm')}${kpi('Neste mês',inMonth,'var(--ink)','cal')}</div>
  <div class="rmgrid"><div class="panel"><h3 style="display:flex;align-items:center;gap:8px">${ic('cal')}${MES[R.m].replace(/^./,c=>c.toUpperCase())} de ${R.y}</h3><div class="cal">${['D','S','T','Q','Q','S','S'].map(x=>`<span class="wd">${x}</span>`).join('')}${cells}</div>
- <div class="legend"><span><i style="background:var(--acc-tx)"></i>Agendado</span><span><i style="background:var(--s-late)"></i>Vencido</span><span><i style="background:var(--s-done)"></i>Concluído</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--acc-tx)"></i>Repetição</span></div></div>
+ <div class="legend"><span><i style="background:var(--s-sched)"></i>Agendado</span><span><i style="background:var(--s-late)"></i>Vencido</span><span><i style="background:var(--s-done)"></i>Concluído</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--s-sched)"></i>Repetição</span></div></div>
  <div><div class="panel"><h3 style="display:flex;align-items:center;gap:8px">${esc(dayLabel(sd))}${dayLabel(sd).startsWith('Hoje')||dayLabel(sd).startsWith('Ontem')?`<small style="color:var(--mute);font-weight:600;font-size:13px">${dm(sd)}</small>`:''}<span style="flex:1"></span><button class="btn sm" data-act="remnew">${ic('plus',16)}Novo</button></h3>${list.map(r=>remCard(r,sd)).join('')||`<div class="empty">Nenhum lembrete neste dia.</div>`}</div>
  ${late.length?`<div class="panel" style="margin-top:14px"><h3 style="display:flex;align-items:center;gap:8px;color:var(--late-tx)">${ic('warn')}Vencidos <small style="color:var(--mute);font-weight:600">${late.length}</small></h3>${late.map(r=>remCard(r,parseL(r.date))).join('')}</div>`:''}</div></div>
  <p class="note">Toda a equipe vê os lembretes. O aviso (janela, som e número no menu) chega no dia e na hora para quem foi marcado. Sem hora, o aviso é às 8h.</p>`}
