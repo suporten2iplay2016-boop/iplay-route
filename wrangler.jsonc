@@ -1,5 +1,5 @@
 {
-  // Cloudflare Workers: publica o aplicativo (dist/) e as funções de rotas (/api/*).
+  // Cloudflare Workers: publica o Sistema iPlay (dist/), as funções de rotas (/api/*) e os anexos (/_blob/*).
   "name": "iplay-route",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
@@ -7,10 +7,16 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/_blob/*"]
   },
   "vars": {
     "FIREBASE_PROJECT_ID": "iplay-route"
+  },
+  // anexos e fotos (plano gratuito). Sem "id", o Wrangler cria o espaço sozinho na primeira publicação.
+  "kv_namespaces": [{ "binding": "FILES" }],
+  // pré-visualizações de pull requests (wrangler preview): mesmo projeto Firebase, sem o espaço de anexos
+  "previews": {
+    "vars": { "FIREBASE_PROJECT_ID": "iplay-route" }
   },
   "observability": { "enabled": true }
 }

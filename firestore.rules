@@ -1,24 +1,41 @@
 rules_version = '2';
-// Regras de segurança do iPlay Route.
+// Regras de segurança do Sistema iPlay (Rotas + Tarefas).
 // Troque ADMIN_EMAIL pelo e-mail do administrador antes de publicar (Firebase > Firestore > Regras).
 service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null && request.auth.token.email_verified == true; }
     function email() { return request.auth.token.email.lower(); }
     function isRoot() { return signed() && email() == 'ADMIN_EMAIL'; }
-    function allowed() { return isRoot() || (signed() && exists(/databases/$(database)/documents/users/$(email()))); }
-    function admin() { return isRoot() || (signed() && get(/databases/$(database)/documents/users/$(email())).data.admin == true); }
+    function me() { return get(/databases/$(database)/documents/users/$(email())).data; }
+    function listed() { return signed() && exists(/databases/$(database)/documents/users/$(email())); }
+    function allowed() { return isRoot() || (listed() && me().get('active', true) != false); }
+    function admin() { return isRoot() || (allowed() && me().get('admin', false) == true); }
+    // ferramenta liberada para a pessoa (cadastro sem a lista "tools" = todas)
+    function tool(t) { return isRoot() || (allowed() && (!('tools' in me()) || t in me().tools)); }
 
     // lista de acesso: todos os autorizados leem, só administradores alteram
-    match /users/{e} { allow read: if allowed(); allow write: if admin(); }
+    match /users/{e} { allow read: if allowed() || (signed() && e == email()); allow write: if admin(); }
+    // pedidos de acesso: a própria pessoa cria o seu; administradores leem e apagam
+    match /requests/{e} {
+      allow create, update: if signed() && e == email() && request.resource.data.keys().hasOnly(['name', 'photo', 'at']);
+      allow read: if admin() || (signed() && e == email());
+      allow delete: if admin();
+    }
 
-    // rotas salvas e traçados: leitura por link (id aleatório) para a página pública da equipe
-    match /routes/{id} { allow get: if true; allow list, create, update, delete: if allowed(); }
-    match /legs/{id}   { allow get: if true; allow list, create, update, delete: if allowed(); }
+    // Rotas: rotas salvas e traçados têm leitura por link (id aleatório) para a página pública da equipe
+    match /routes/{id} { allow get: if true; allow list, create, update, delete: if tool('rotas'); }
+    match /legs/{id}   { allow get: if true; allow list, create, update, delete: if tool('rotas'); }
 
-    // demais dados: só usuários autorizados
+    // Tarefas (iPlay Tasks, sem o chat)
+    match /t_tasks/{id} {
+      allow read, write: if tool('tarefas');
+      match /comments/{c} { allow read, write: if tool('tarefas'); }
+    }
+
+    // demais dados
     match /{col}/{id} {
-      allow read, write: if allowed() && col in ['locs', 'os', 'teams', 'matrix', 'regions', 'settings', 'log'];
+      allow read, write: if (tool('rotas') && col in ['locs', 'os', 'teams', 'matrix', 'regions', 'settings', 'log'])
+                         || (tool('tarefas') && col in ['t_team', 't_log', 't_reminders']);
     }
   }
 }

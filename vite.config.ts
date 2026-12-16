@@ -3,15 +3,19 @@ import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   define: { __VERSION__: JSON.stringify(process.env.npm_package_version + "-" + new Date().toISOString().slice(0, 10)) },
-  build: { target: "es2022", chunkSizeWarningLimit: 900 },
+  build: {
+    target: "es2022", chunkSizeWarningLimit: 900,
+    // Sistema iPlay: tela inicial (/), Rotas (/rotas) e Tarefas (/tarefas)
+    rollupOptions: { input: { inicio: "index.html", rotas: "rotas.html", tarefas: "tarefas.html" } },
+  },
   plugins: [
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["img/*.png"],
+      includeAssets: ["img/*.png", "img/*.jpg"],
       manifest: {
-        name: "iPlay Route",
-        short_name: "iPlay Route",
-        description: "Roteirização das equipes técnicas da iPlay Telecom",
+        name: "Sistema iPlay",
+        short_name: "Sistema iPlay",
+        description: "Ferramentas da iPlay Telecom num só lugar: Rotas e Tarefas",
         lang: "pt-BR",
         start_url: "/",
         display: "standalone",
@@ -24,7 +28,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        navigateFallbackDenylist: [/^\/api\//, /^\/__/],
+        // cada página tem o seu HTML; sem página única de reserva
+        navigateFallback: null,
         runtimeCaching: [
           {
             // blocos de mapa já vistos abrem sem baixar de novo
