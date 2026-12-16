@@ -28,7 +28,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // blocos de mapa já vistos abrem sem baixar de novo
-            urlPattern: /^https:\/\/([a-d]\.)?basemaps\.cartocdn\.com\/|^https:\/\/server\.arcgisonline\.com\//,
+            urlPattern: /^https:\/\/([a-d]\.)?basemaps\.cartocdn\.com\/|^https:\/\/server\.arcgisonline\.com\/|^https:\/\/ibasemaps-api\.arcgis\.com\//,
             handler: "CacheFirst",
             options: { cacheName: "map-tiles", expiration: { maxEntries: 4000, maxAgeSeconds: 30 * 86400 }, cacheableResponse: { statuses: [0, 200] } },
           },

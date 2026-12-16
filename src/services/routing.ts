@@ -11,7 +11,7 @@ async function call(store: Store, path: string, body: unknown): Promise<any> {
   const tok = await store.token();
   const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+  if (!r.ok) throw new Error((j.error || "HTTP " + r.status) + (j.detail ? " — " + j.detail.join(" | ") : ""));
   return j;
 }
 

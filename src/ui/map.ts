@@ -3,6 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { S, U, Q, PLAN, saveU, regionsOf, openOsByLoc, LOC } from "../state";
 import { esc } from "./dom";
+import { esriKey } from "../config";
 
 export let map: L.Map;
 const lg = L.layerGroup(), rg = L.layerGroup();
@@ -13,7 +14,9 @@ const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
 const layers = {
   ruas: CARTO("voyager"),
   escuro: L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 20 }),
-  sat: L.tileLayer(ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18 }),
+  sat: esriKey
+    ? L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + encodeURIComponent(esriKey), { maxZoom: 19, maxNativeZoom: 18 })
+    : L.tileLayer(ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18 }),
   satLabels: L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 20, pane: "overlayPane" }),
 };
 let tileErr = 0;

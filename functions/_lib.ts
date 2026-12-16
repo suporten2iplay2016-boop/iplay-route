@@ -35,10 +35,22 @@ export async function verifyUser(req: Request, env: Env): Promise<string | null>
 
 export const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
+// Servidores públicos de OSM pedem que o cliente se identifique (User-Agent).
+export const UA = "iPlay-Route/1.0 (roteirizacao interna; +https://github.com/Project-OSRM/osrm-backend)";
+
 export async function fetchJson(url: string, init: RequestInit = {}, ms = 12000): Promise<any> {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
-  try { const r = await fetch(url, { ...init, signal: c.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
-  finally { clearTimeout(t); }
+  try {
+    const r = await fetch(url, { ...init, signal: c.signal, headers: { "User-Agent": UA, Accept: "application/json", ...(init.headers || {}) } });
+    if (!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text()).slice(0, 120));
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+/** Servidores OSRM em ordem de preferência: próprio (OSRM_URL), demonstração do projeto OSRM, FOSSGIS (routing.openstreetmap.de). */
+export function osrmServers(env: Env): { name: string; base: string }[] {
+  const list = [{ name: "osrm", base: "https://router.project-osrm.org" }, { name: "osrm-fossgis", base: "https://routing.openstreetmap.de/routed-car" }];
+  return env.OSRM_URL ? [{ name: "osrm-proprio", base: env.OSRM_URL }, ...list] : list;
 }
 
 export type LonLat = [number, number];

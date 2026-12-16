@@ -219,7 +219,7 @@ function vSide() {
   const maxT = Math.max(1, ...R.map(r => r.s + r.serviceS));
   const K = (l: string, v: string, e = false) => `<div class="kpi ${e ? "est" : ""}"><small>${l}</small><b>${v}</b></div>`;
   return `<h3 style="margin-bottom:10px">Painel da operação</h3><div class="kpis">
-    ${K("Localidades", String(S.locs.filter(l => !l.base).length))}${K("O.S. selecionadas", String(selOs))}
+    ${K("Localidades (fora a sede)", String(S.locs.filter(l => !l.base).length))}${K("O.S. selecionadas", String(selOs))}
     ${K("Equipes disponíveis", String(S.teams.filter(t => t.ativa !== false).length || Q.k))}${K("Rotas geradas", String(R.length))}
     ${K("Distância total" + (est ? " (est.)" : ""), R.length ? fmtKm(km) : "–", est)}${K("Tempo total" + (est ? " (est.)" : ""), R.length ? fmtMin((tr + sv) / 60) : "–", est)}</div>
   ${R.length ? `<h3 style="margin:16px 0 8px">Por equipe</h3>${R.map((r, i) => `<div style="margin-bottom:10px"><div class="row"><span class="dot" style="background:${esc(r.color)}"></span><b class="g1">${esc(r.name)}</b><small>${r.units.reduce((a, u) => a + u.os, 0)} O.S. · ${fmtKm(r.m)}</small></div>
