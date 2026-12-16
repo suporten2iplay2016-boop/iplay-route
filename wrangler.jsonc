@@ -14,5 +14,9 @@
   },
   // anexos e fotos (plano gratuito). Sem "id", o Wrangler cria o espaço sozinho na primeira publicação.
   "kv_namespaces": [{ "binding": "FILES" }],
+  // pré-visualizações de pull requests (wrangler preview): mesmo projeto Firebase, sem o espaço de anexos
+  "previews": {
+    "vars": { "FIREBASE_PROJECT_ID": "iplay-route" }
+  },
   "observability": { "enabled": true }
 }
