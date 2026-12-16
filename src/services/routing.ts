@@ -22,6 +22,13 @@ export function rowValid(row: MatrixRow | undefined, l: Loc) { return !!row && r
 
 /** Monta a matriz em memória a partir das linhas gravadas, ignorando trechos para destinos que mudaram de lugar. */
 export function buildMatrix(locs: Loc[], rows: MatrixRow[]): CostMatrix {
+  const M = buildBase(locs, rows);
+  // trajetos preferidos substituem o valor calculado automaticamente
+  const byId = new Map(locs.map(l => [l.id, l]));
+  for (const v of vias.values()) { const a = byId.get(v.a), b = byId.get(v.b); if (a && b && v.aPos === pos(a) && v.bPos === pos(b)) M.setPair(v.a, v.b, [v.m, v.s]); }
+  return M;
+}
+function buildBase(locs: Loc[], rows: MatrixRow[]): CostMatrix {
   const byId = new Map(locs.map(l => [l.id, l]));
   const M = new CostMatrix(id => { const l = byId.get(id); return l ? [l.lat, l.lon] : undefined; });
   for (const r of rows) {
@@ -77,19 +84,57 @@ export async function fillMatrix(store: Store, locs: Loc[], M: CostMatrix, onPro
   return n;
 }
 
-/** Traçado de um trecho a→b: do banco, ou do serviço; null se indisponível. */
-export async function legGeometry(store: Store, a: Loc, b: Loc): Promise<[number, number][] | null> {
-  const key = `${a.id}__${b.id}`;
-  const cached = await store.get("legs", key);
-  if (cached && cached.a === `${a.lat},${a.lon}` && cached.b === `${b.lat},${b.lon}`) return decode(cached.g);
+export interface LegGeo { pts: [number, number][]; m: number; s: number; via: [number, number][]; provider: string }
+
+/** Trajeto preferido gravado pela equipe (guardado na coleção "settings", id "via:a__b", que as regras já liberam). */
+export interface ViaDoc { id: string; a: string; b: string; via: [number, number][]; g: string; m: number; s: number; aPos: string; bPos: string }
+export const vias = new Map<string, ViaDoc>();
+export const viaKey = (a: string, b: string) => `${a}__${b}`;
+const pos = (l: Loc) => `${l.lat},${l.lon}`;
+
+/** Pede ao serviço o trajeto a → (pontos de passagem) → b. */
+export async function fetchLeg(store: Store, a: Loc, b: Loc, via: [number, number][] = []): Promise<LegGeo> {
+  const j = await call(store, "/api/route", { coords: [[a.lon, a.lat], ...via.map(v => [v[1], v[0]]), [b.lon, b.lat]] });
+  status.last = { ok: true, provider: j.provider, at: Date.now() };
+  return { pts: j.geometry.map((c: number[]) => [c[1], c[0]] as [number, number]), m: j.distance, s: j.duration, via, provider: j.provider };
+}
+
+/**
+ * Traçado de um trecho a→b pelas vias: o trajeto preferido da equipe, se houver;
+ * senão o guardado no banco; senão pede ao serviço e guarda. null = indisponível.
+ */
+export async function legGeometry(store: Store, a: Loc, b: Loc): Promise<LegGeo | null> {
+  const v = vias.get(viaKey(a.id, b.id));
+  if (v && v.aPos === pos(a) && v.bPos === pos(b)) return { pts: decode(v.g), m: v.m, s: v.s, via: v.via, provider: "preferido" };
+  const key = viaKey(a.id, b.id);
   try {
-    const j = await call(store, "/api/route", { coords: [[a.lon, a.lat], [b.lon, b.lat]] });
-    status.last = { ok: true, provider: j.provider, at: Date.now() };
-    const pts: [number, number][] = j.geometry.map((c: number[]) => [c[1], c[0]]);
-    await store.set("legs", key, { a: `${a.lat},${a.lon}`, b: `${b.lat},${b.lon}`, g: encode(pts), m: j.distance, s: j.duration, provider: j.provider, at: Date.now() });
-    return pts;
+    const cached = await store.get("legs", key);
+    if (cached && cached.a === pos(a) && cached.b === pos(b)) return { pts: decode(cached.g), m: cached.m, s: cached.s, via: [], provider: cached.provider };
+  } catch { /* segue para o serviço */ }
+  try {
+    const g = await fetchLeg(store, a, b);
+    store.set("legs", key, { a: pos(a), b: pos(b), g: encode(g.pts), m: g.m, s: g.s, provider: g.provider, at: Date.now() }).catch(() => {});
+    return g;
   } catch (e) {
     status.last = { ok: false, msg: String((e as Error).message || e), at: Date.now() };
     return null;
   }
+}
+
+/** Grava (ou remove, com via vazia) o trajeto preferido de a→b e também o de b→a com os pontos invertidos. */
+export async function saveVia(store: Store, a: Loc, b: Loc, via: [number, number][], by: string): Promise<LegGeo | null> {
+  if (!via.length) {
+    await store.batch([{ col: "settings", id: "via:" + viaKey(a.id, b.id), del: true }, { col: "settings", id: "via:" + viaKey(b.id, a.id), del: true }]);
+    return null;
+  }
+  const [ab, ba] = await Promise.all([fetchLeg(store, a, b, via), fetchLeg(store, b, a, [...via].reverse())]);
+  const doc = (x: Loc, y: Loc, g: LegGeo) => ({ a: x.id, b: y.id, via: g.via.map(p => ({ lat: p[0], lon: p[1] })), g: encode(g.pts), m: Math.round(g.m), s: Math.round(g.s), aPos: pos(x), bPos: pos(y), by, at: Date.now() });
+  await store.batch([{ col: "settings", id: "via:" + viaKey(a.id, b.id), data: doc(a, b, ab) }, { col: "settings", id: "via:" + viaKey(b.id, a.id), data: doc(b, a, ba) }]);
+  return ab;
+}
+
+/** Converte documentos do banco (via como lista de {lat,lon}, pois o Firestore não aceita lista de listas). */
+export function loadVias(docs: any[]) {
+  vias.clear();
+  for (const d of docs) if (String(d.id).startsWith("via:")) { const id = d.id.slice(4); vias.set(id, { ...d, id, via: (d.via || []).map((p: any) => [p.lat, p.lon]) }); }
 }

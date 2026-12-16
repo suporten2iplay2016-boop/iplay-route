@@ -39,7 +39,7 @@ export interface PlanRoute {
   units: PlanUnit[];                 // na ordem de visita
   m: number; s: number; serviceS: number; est: boolean;
   mOrig?: number; sOrig?: number;    // ordem digitada, para mostrar a economia
-  legs?: { est: boolean; geom: [number, number][] }[];
+  legs?: { a: string; b: string; est: boolean; geom: [number, number][]; m: number; s: number; via: [number, number][] }[];
   savedId?: string;
 }
 export const PLAN = ls("iplay.plan", { date: "", routes: [] as PlanRoute[] });
@@ -57,8 +57,8 @@ export const invalidateMatrix = () => (mtx = null);
 export const serviceS = (tipo?: string) => 60 * (S.settings.serviceMin[tipo || ""] ?? S.settings.serviceDefaultMin);
 
 /* ---------- regiões ---------- */
-export const TEAM_COLORS = ["#0050FF", "#FF6A00", "#0FA3B1", "#F0288C", "#7A3FF2", "#1A9E4B", "#E0A800", "#D7263D"];
-const REG_COLORS = ["#ef4444", "#22c55e", "#3b82f6", "#f59e0b", "#a855f7", "#14b8a6", "#ec4899", "#84cc16", "#f97316", "#06b6d4", "#6366f1", "#0ea5e9"];
+export const TEAM_COLORS = ["#2F6BFF", "#FF7A1A", "#12A4A0", "#E8458B", "#7B61FF", "#2DA44E", "#D9A400", "#E5484D"];
+const REG_COLORS = ["#5B8DEF", "#3BB39B", "#E8A33D", "#C46BD6", "#E07A5F", "#4FB0D9", "#8D9440", "#D9668F", "#6C7AE0", "#5FA866", "#B9845B", "#7F8C9F"];
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /**

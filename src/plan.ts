@@ -68,18 +68,21 @@ export function reoptimize(r: PlanRoute) {
   recompute(r);
 }
 
-/** Traçado por vias reais de cada trecho; trecho sem traçado fica como linha reta marcada. */
+/** Traçado por vias reais de cada trecho (em paralelo); trecho sem traçado fica marcado como estimado. */
 export async function loadGeometry(r: PlanRoute): Promise<void> {
   const ids = path(r.start, r.units.map(u => u.loc), r.ret), M = matrix();
-  const legs: PlanRoute["legs"] = [];
-  for (let i = 1; i < ids.length; i++) {
-    const a = LOC(ids[i - 1]), b = LOC(ids[i]);
-    if (!a || !b) continue;
-    if (a.id === b.id) { legs.push({ est: false, geom: [] }); continue; }
+  const pairs = ids.slice(1).map((b, i) => [ids[i], b] as const);
+  const res = await Promise.all(pairs.map(async ([ai, bi]) => {
+    const a = LOC(ai), b = LOC(bi);
+    if (!a || !b || a.id === b.id) return { a: ai, b: bi, est: false, geom: [] as [number, number][], m: 0, s: 0, via: [] as [number, number][] };
     const g = store.mode === "local" ? null : await legGeometry(store, a, b);
-    legs.push({ est: !g || M.leg(a.id, b.id).est, geom: g || [[a.lat, a.lon], [b.lat, b.lon]] });
-  }
-  r.legs = legs;
+    if (g) return { a: ai, b: bi, est: false, geom: g.pts, m: g.m, s: g.s, via: g.via };
+    const e = M.leg(ai, bi);
+    return { a: ai, b: bi, est: e.est, geom: [[a.lat, a.lon], [b.lat, b.lon]] as [number, number][], m: e.m, s: e.s, via: [] as [number, number][] };
+  }));
+  r.legs = res;
+  // totais com os valores do traçado (mesma base OSM; trajeto preferido incluído)
+  r.m = res.reduce((x, l) => x + l.m, 0); r.s = res.reduce((x, l) => x + l.s, 0); r.est = res.some(l => l.est);
 }
 
 /** Grava as rotas do plano no banco (aparecem para todos e ganham link de compartilhamento). */

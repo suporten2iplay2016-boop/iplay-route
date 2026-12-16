@@ -2,13 +2,13 @@ import "./styles.css";
 import { registerSW } from "virtual:pwa-register";
 import { openStore, type Col } from "./data/store";
 import { S, U, Q, PLAN, saveU, saveQ, savePlan, setStore, store, LOC, TEAM, base, invalidateMatrix, matrix, regionsOf, openOsByLoc, TEAM_COLORS, serviceS, type View, type PlanRoute } from "./state";
-import { initMap, renderMarkers, renderRoutes, applyBase, fitAll, flyTo, setFocus, setDrag, invalidate, map } from "./ui/map";
+import { initMap, renderMarkers, renderRoutes, applyBase, fitAll, flyTo, setFocus, setDrag, invalidate, map, editRoute, setEditRoute } from "./ui/map";
 import { $, esc, ic, toast, formDialog, confirmDialog, copyText, download, today, sound, beep, type Field } from "./ui/dom";
 import { generate, recompute, reoptimize, loadGeometry, savePlanToDb, assignOs, teamSlots, stopLoads, ensureMatrixFor } from "./plan";
 import { detectLocs } from "./core/detect";
 import { parseLatLon, locIdFromName, norm } from "./core/geo";
 import { googleMapsLinks, fmtMin, fmtKm } from "./core/share";
-import { fillMatrix, status as rtStatus } from "./services/routing";
+import { fillMatrix, status as rtStatus, saveVia, loadVias } from "./services/routing";
 import { migrate } from "./data/migrate";
 import { TIPOS, PRIO, STAT, isOpen, DEFAULT_SERVICE_MIN, type OS } from "./data/types";
 import { renderPublicRoute } from "./public";
@@ -17,7 +17,8 @@ registerSW({ immediate: true });
 
 const app = $("#app");
 let busy = false, multi = new Set<string>(), selLoc: string | null = null, F = { st: "", tm: "", loc: "", pr: "", q: "" }, locQ = "";
-let syncState: "ok" | "off" | "loc" = "ok", matrixMsg = "";
+let syncState: "ok" | "off" | "loc" = "ok", matrixMsg = "", viaBusy = false;
+let lastView = "", enterT: any = 0;
 
 /* ---------------- layout ---------------- */
 const NAV: [View, string, string][] = [["rotas", "Rotas", "route"], ["locs", "Locais", "pin"], ["os", "O.S.", "clip"], ["teams", "Equipes", "users"], ["hist", "Histórico", "gauge"], ["config", "Ajustes", "cog"]];
@@ -63,6 +64,20 @@ function shell() {
       setDrag(null); draw();
     },
     warn: m => { const n = $("#mnote"); n.hidden = !m; n.className = "mapnote"; n.textContent = m || ""; },
+    via: async (key, li, via) => {
+      const r = PLAN.routes.find(x => x.key === key), leg = r?.legs?.[li]; if (!r || !leg) return;
+      const a = LOC(leg.a), b = LOC(leg.b); if (!a || !b) return;
+      if (store.mode === "local") return toast("Trajeto preferido precisa do serviço de rotas (sistema online)", "warn");
+      viaBusy = true; draw();
+      try {
+        await saveVia(store, a, b, via, store.user?.email || "");
+        toast(via.length ? `Trajeto de ${a.name} até ${b.name} salvo para as próximas rotas` : `Trajeto padrão restaurado`);
+        invalidateMatrix();
+        for (const x of PLAN.routes) if (x.legs?.some(l => (l.a === a.id && l.b === b.id) || (l.a === b.id && l.b === a.id))) await loadGeometry(x);
+        savePlan();
+      } catch (e) { toast("Não foi possível calcular esse trajeto: " + (e as Error).message, "err"); }
+      viaBusy = false; draw();
+    },
   });
   bindSearch();
 }
@@ -77,16 +92,18 @@ function drawNow() {
   const sy = $("#sync"); sy.className = "sync " + (syncState === "ok" ? "" : syncState);
   sy.querySelector("span")!.textContent = syncState === "loc" ? "Modo local (só neste computador)" : syncState === "off" ? "Sem conexão: alterações serão enviadas depois" : "Sincronizado";
   const u = store.user; $("#who").innerHTML = u && store.mode === "firebase" ? `${u.photo ? `<img src="${esc(u.photo)}" alt="">` : `<span class="av">${esc(u.name[0] || "?")}</span>`}<button class="tb" data-a="logout" title="Sair">${ic("out")}</button>` : "";
-  const P = $("#panel"); const st = P.scrollTop;
+  const P = $("#panel"); const changed = lastView !== U.view; const st = changed ? 0 : P.scrollTop; lastView = U.view;
   P.innerHTML = ({ rotas: vRotas, locs: vLocs, os: vOS, teams: vTeams, hist: vHist, config: vConfig } as Record<View, () => string>)[U.view]();
   P.scrollTop = st;
+  if (changed && !matchMedia("(prefers-reduced-motion: reduce)").matches) { P.classList.remove("enter"); void P.offsetWidth; P.classList.add("enter"); clearTimeout(enterT); enterT = setTimeout(() => P.classList.remove("enter"), 500); }
   const side = $("#side"); side.classList.toggle("closed", !U.sideOpen); if (U.sideOpen) side.innerHTML = vSide();
   renderMarkers(U.view === "rotas" ? "rotas" : U.view === "locs" ? "locs" : "other", U.view === "rotas" ? new Set(Object.keys(Q.stops)) : new Set([...multi, ...(selLoc ? [selLoc] : [])]));
   renderRoutes();
   const est = PLAN.routes.some(r => r.est || r.legs?.some(l => l.est));
   const n = $("#mnote");
-  if (PLAN.routes.length && est) { n.hidden = false; n.className = "mapnote est"; n.textContent = "Atenção: trechos tracejados são estimativa em linha reta (serviço de rotas indisponível para eles). Não são trajetos reais."; }
-  else if (n.classList.contains("est")) n.hidden = true;
+  if (editRoute && PLAN.routes.some(r => r.key === editRoute)) { n.hidden = false; n.className = "mapnote edit"; n.innerHTML = viaBusy ? "<span>Calculando o trajeto pela estrada…</span>" : `<span><b>Ajustando trajeto:</b> clique sobre a linha e arraste o ponto até a estrada que a equipe usa. Clique no ponto para removê-lo.</span><button class="btn sm" data-a="editDone">Concluir</button>`; }
+  else if (PLAN.routes.length && est) { n.hidden = false; n.className = "mapnote est"; n.textContent = "Atenção: trechos tracejados são estimativa em linha reta (serviço de rotas indisponível para eles). Não são trajetos reais."; }
+  else if (n.classList.contains("est") || n.classList.contains("edit")) n.hidden = true;
   bindDrag();
 }
 
@@ -119,7 +136,7 @@ function vRotas() {
 
 function routeCard(r: PlanRoute, ri: number) {
   const est = r.est || !!r.legs?.some(l => l.est), os = r.units.reduce((a, u) => a + u.os, 0), d = (r.mOrig ?? 0) - r.m;
-  const legM = (i: number) => { const ids = [r.start, ...r.units.map(u => u.loc)]; const L2 = matrix().leg(ids[i], ids[i + 1]); return `${fmtKm(L2.m)} · ${fmtMin(L2.s / 60)}${L2.est ? " (est.)" : ""}`; };
+  const legM = (i: number) => { const ids = [r.start, ...r.units.map(u => u.loc), r.start]; const L2 = r.legs?.[i] || matrix().leg(ids[i], ids[i + 1]); return `${fmtKm(L2.m)} · ${fmtMin(L2.s / 60)}${L2.est ? " (est.)" : ""}${(L2 as any).via?.length ? " · trajeto marcado" : ""}`; };
   return `<div class="card rc" style="--c:${esc(r.color)}" data-route="${ri}">
     <div class="row"><span class="dot" style="background:${esc(r.color)}"></span><b class="g1">${esc(r.name)}</b>${estTag(est)}<button class="ib" data-a="focusRoute" data-i="${ri}" title="Ver só esta rota">${ic("eye", 14)}</button></div>
     <div class="big">${fmtKm(r.m)} · ${fmtMin((r.s + r.serviceS) / 60)}</div>
@@ -134,6 +151,7 @@ function routeCard(r: PlanRoute, ri: number) {
     <div class="row noprint" style="margin-top:8px">
       <button class="btn sec sm" data-a="gmaps" data-i="${ri}">${ic("nav", 15)} Google Maps</button>
       <button class="btn sec sm" data-a="share" data-i="${ri}">${ic("share", 15)} Compartilhar</button>
+      <button class="btn ${editRoute === r.key ? "navy" : "sec"} sm" data-a="editVia" data-i="${ri}" title="Marcar a estrada que a equipe usa">${ic("edit", 15)} ${editRoute === r.key ? "Ajustando…" : "Ajustar trajeto"}</button>
       <button class="btn ghost sm" data-a="reopt" data-i="${ri}" title="Recalcular a melhor ordem desta rota">${ic("refresh", 15)} Reotimizar</button>
     </div></div>`;
 }
@@ -233,6 +251,7 @@ function vSide() {
 /* ---------------- ações ---------------- */
 function clearPlan() { PLAN.routes = []; savePlan(); }
 async function clickLoc(id: string, ctrl: boolean) {
+  if (editRoute) return;
   if (U.view === "rotas") { Q.stops[id] ? delete Q.stops[id] : (Q.stops[id] = defaultCount(id)); clearPlan(); saveQ(); beep("click"); }
   else if (ctrl) { multi.has(id) ? multi.delete(id) : multi.add(id); }
   else { if (U.view !== "locs") U.view = "locs"; selLoc = id; setFocus(id); }
@@ -342,6 +361,8 @@ const A: Record<string, (el: HTMLElement) => unknown> = {
   },
   mv: el => { const r = PLAN.routes[+el.dataset.ri!], i = +el.dataset.i!, j = i + +el.dataset.d!; if (!r || j < 0 || j >= r.units.length) return; [r.units[i], r.units[j]] = [r.units[j], r.units[i]]; r.mOrig = undefined; recompute(r); savePlan(); afterGenerate(false); },
   reopt: el => { const r = PLAN.routes[+el.dataset.i!]; reoptimize(r); savePlan(); toast("Ordem recalculada"); afterGenerate(false); },
+  editVia: el => { const r = PLAN.routes[+el.dataset.i!]; if (!r) return; setEditRoute(editRoute === r.key ? null : r.key); if (editRoute) renderRoutes(true, r.key); draw(); },
+  editDone: () => { setEditRoute(null); draw(); },
   focusRoute: el => { renderRoutes(true, PLAN.routes[+el.dataset.i!]?.key); setTimeout(() => renderRoutes(false), 6000); },
   gmaps: el => { const r = PLAN.routes[+el.dataset.i!]; const pts = [r.start, ...r.units.map(u => u.loc), ...(r.ret ? [r.start] : [])].map(id => LOC(id)!); const ls = googleMapsLinks(pts, false); ls.forEach(l => window.open(l, "_blank", "noopener")); if (ls.length > 1) toast(`Rota aberta em ${ls.length} partes (limite de paradas do Google Maps)`, "warn"); },
   share: async el => { const r = PLAN.routes[+el.dataset.i!]; let txt = routeText(r); if (store.mode === "firebase") { if (!r.savedId) await savePlanToDb(); txt += `\nAcompanhar: ${location.origin}/?r=${r.savedId}`; } copyText(txt); draw(); },
@@ -428,6 +449,14 @@ async function bgMatrix(manual = false) {
 }
 
 /* ---------------- eventos ---------------- */
+
+document.addEventListener("pointerdown", e => {
+  const b = (e.target as HTMLElement).closest(".btn,.mb,.ib") as HTMLElement | null;
+  if (!b || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height), x = document.createElement("span");
+  x.className = "rip"; x.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+  b.appendChild(x); setTimeout(() => x.remove(), 600);
+});
 document.addEventListener("click", e => {
   const el = (e.target as HTMLElement).closest<HTMLElement>("[data-a]"); if (!el || el.tagName === "SELECT") return;
   const f = A[el.dataset.a!]; if (f) { e.preventDefault(); Promise.resolve(f(el)).catch(x => toast(String((x as Error).message || x), "err")); }
@@ -494,7 +523,7 @@ function startData() {
   shell(); draw();
   const cols: Col[] = ["locs", "os", "teams", "matrix", "routes", "regions", "settings", "users"];
   for (const c of cols) unsubs.push(store.watch(c, docs => {
-    if (c === "settings") { const g = docs.find(d => d.id === "geral"); if (g) S.settings = { serviceMin: { ...DEFAULT_SERVICE_MIN, ...g.serviceMin }, serviceDefaultMin: g.serviceDefaultMin ?? 30 }; }
+    if (c === "settings") { loadVias(docs); invalidateMatrix(); const g = docs.find(d => d.id === "geral"); if (g) S.settings = { serviceMin: { ...DEFAULT_SERVICE_MIN, ...g.serviceMin }, serviceDefaultMin: g.serviceDefaultMin ?? 30 }; }
     else (S as any)[c] = docs;
     if (c === "locs" || c === "matrix") invalidateMatrix();
     if (c === "locs") { S.locs.sort((a, b) => a.name.localeCompare(b.name, "pt")); }

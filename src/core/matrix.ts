@@ -14,6 +14,10 @@ export class CostMatrix {
   setRow(from: string, to: Record<string, [number, number]>) {
     this.real.set(from, new Map(Object.entries(to)));
   }
+  setPair(a: string, b: string, v: [number, number]) {
+    if (!this.real.has(a)) this.real.set(a, new Map());
+    this.real.get(a)!.set(b, v);
+  }
   hasReal(a: string, b: string) { return a === b || !!this.real.get(a)?.has(b); }
 
   leg(a: string, b: string): Leg {
