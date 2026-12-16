@@ -1,6 +1,11 @@
 // Configuração pública do Firebase (não é segredo: identifica o projeto; a proteção está nas regras do Firestore).
-// Preencha com o bloco "firebaseConfig" do console do Firebase. Vazio = modo local (dados só neste navegador).
+// Vazio = modo local (dados só neste navegador).
 export const firebaseConfig: Record<string, string> = {
-  // apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "...",
+  apiKey: "AIzaSyAaQvLR1c-vmDQEHGlB4MtXLOHb0wtIDas",
+  authDomain: "iplay-route.firebaseapp.com",
+  projectId: "iplay-route",
+  storageBucket: "iplay-route.firebasestorage.app",
+  messagingSenderId: "506863414432",
+  appId: "1:506863414432:web:96c4bdf5cd9e5129abadc5",
 };
 export const hasFirebase = () => !!firebaseConfig.projectId;
