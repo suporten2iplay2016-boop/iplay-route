@@ -1,0 +1,24 @@
+rules_version = '2';
+// Regras de segurança do iPlay Route.
+// Troque ADMIN_EMAIL pelo e-mail do administrador antes de publicar (Firebase > Firestore > Regras).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function isRoot() { return signed() && email() == 'ADMIN_EMAIL'; }
+    function allowed() { return isRoot() || (signed() && exists(/databases/$(database)/documents/users/$(email()))); }
+    function admin() { return isRoot() || (signed() && get(/databases/$(database)/documents/users/$(email())).data.admin == true); }
+
+    // lista de acesso: todos os autorizados leem, só administradores alteram
+    match /users/{e} { allow read: if allowed(); allow write: if admin(); }
+
+    // rotas salvas e traçados: leitura por link (id aleatório) para a página pública da equipe
+    match /routes/{id} { allow get: if true; allow list, create, update, delete: if allowed(); }
+    match /legs/{id}   { allow get: if true; allow list, create, update, delete: if allowed(); }
+
+    // demais dados: só usuários autorizados
+    match /{col}/{id} {
+      allow read, write: if allowed() && col in ['locs', 'os', 'teams', 'matrix', 'regions', 'settings', 'log'];
+    }
+  }
+}

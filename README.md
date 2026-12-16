@@ -1,0 +1,76 @@
+# iPlay Route
+
+Roteirização das equipes técnicas da iPlay Telecom: mapa das localidades, ordens de serviço, equipes,
+rotas otimizadas por vias reais e divisão automática entre equipes.
+
+Aplicação web instalável (PWA) hospedada no Cloudflare Pages, com dados compartilhados no Firebase.
+Custo previsto: R$ 0 (planos gratuitos, sem cartão cadastrado).
+
+## Como funciona
+
+| Parte | Serviço | Onde fica |
+| --- | --- | --- |
+| Aplicativo (telas, mapa, cálculo das rotas) | Cloudflare Pages | `src/` |
+| Função de rotas (esconde a chave, escolhe o serviço) | Cloudflare Pages Functions | `functions/api/` |
+| Banco, sincronização e login Google | Firebase Firestore + Authentication | `src/data/store.ts`, `firestore.rules` |
+| Distância e tempo pela estrada | OSRM público; reserva OpenRouteService | coleção `matrix` |
+| Mapa de ruas e satélite | CARTO e Esri | `src/ui/map.ts` |
+| Navegação no celular | Links do Google Maps (gratuitos) | `src/core/share.ts` |
+
+A distância e o tempo pela estrada entre todas as localidades ficam guardados no banco (coleção `matrix`).
+Gerar e dividir rotas usa esses valores e não depende do serviço externo naquele momento. Quando um trecho
+ainda não foi calculado e o serviço está fora, o valor aparece com o selo **Estimado** (linha reta × 1,3 a 45 km/h).
+
+## Instalação (uma vez)
+
+### 1. Firebase
+1. Em [console.firebase.google.com](https://console.firebase.google.com), crie o projeto `iplay-route` (sem Google Analytics). Mantenha o plano **Spark** (gratuito). Não clique em Upgrade/Blaze.
+2. **Build > Firestore Database > Criar banco**: região `southamerica-east1`, modo produção.
+3. **Firestore > Regras**: cole o conteúdo de `firestore.rules`, troque `ADMIN_EMAIL` pelo e-mail do administrador e publique.
+4. **Build > Authentication > Começar > Google**: ative.
+5. **Authentication > Configurações > Domínios autorizados**: adicione `iplay-route.pages.dev` (e o domínio próprio, se houver).
+6. **Configurações do projeto > Seus apps > Web (</>)**: registre o app e copie o `firebaseConfig` para `src/config.ts`.
+
+### 2. Cloudflare Pages
+1. Em [dash.cloudflare.com](https://dash.cloudflare.com) > **Workers & Pages > Create > Pages > Connect to Git**, escolha o repositório `iplay-route`.
+2. Build command: `npm run build`. Build output directory: `dist`.
+3. **Settings > Variables and Secrets** (Production):
+   - `FIREBASE_PROJECT_ID` = id do projeto Firebase (ex.: `iplay-route`)
+   - `ORS_KEY` (opcional, recomendado) = chave gratuita de [openrouteservice.org](https://openrouteservice.org/dev/#/signup), marcada como *Secret*
+4. Salve e faça um novo deploy. O endereço fica `https://iplay-route.pages.dev`.
+
+### 3. Primeiro acesso
+1. Abra o endereço e entre com a conta Google do administrador.
+2. As 30 localidades originais são gravadas automaticamente, sem alteração de coordenadas.
+3. Em **Ajustes > Cópia de segurança > Importar do sistema anterior**, cole o texto exportado do arquivo HTML antigo (O.S., equipes e localidades criadas depois).
+4. Em **Ajustes > Acesso**, autorize os e-mails da equipe.
+5. A matriz de distâncias pela estrada é calculada sozinha em segundo plano (barra em **Ajustes**).
+
+### Instalar como aplicativo (Windows)
+No Chrome ou Edge, abra o endereço e clique no ícone de instalar na barra de endereço (ou menu > *Instalar iPlay Route*).
+O sistema abre em janela própria e pode ficar ao lado do PlayTasks.
+
+## Uso diário
+- **Rotas**: clique nas localidades (Shift + arrastar seleciona várias), cole a lista de O.S. do IXC ou use as O.S. pendentes; escolha as equipes; gere. Arraste as paradas para mudar a ordem ou passe uma parada para outra equipe. Salve para compartilhar o link e abrir no Google Maps.
+- **Locais**: cadastro pelo clique direito no mapa, edição, arrastar o ponto, regiões, importação CSV (`nome;latitude;longitude`).
+- **O.S.**: cadastro, filtros, importação CSV no formato antigo, exportação.
+- **Equipes**: nome, cor, integrantes e ponto de partida.
+- **Histórico**: rotas salvas por dia.
+- **Ajustes**: tempo de atendimento por tipo de serviço, distâncias pela estrada, acesso, cópia de segurança.
+
+## Manutenção
+- **Cópia de segurança**: Ajustes > Baixar cópia (JSON). Recomendado uma vez por semana.
+- **Novo usuário**: Ajustes > Acesso > Autorizar e-mail (só administradores).
+- **Trocar o serviço de rotas** (ex.: OSRM próprio): no Cloudflare, defina `OSRM_URL` (ex.: `https://osrm.seudominio.com.br`). O aplicativo não muda.
+- **Limites gratuitos**: Firebase 50 mil leituras e 20 mil gravações por dia; Cloudflare 100 mil chamadas de função por dia. Sem cartão cadastrado, nada é cobrado: ao atingir um limite o serviço para até o dia seguinte.
+
+## Desenvolvimento
+```bash
+npm install
+npm run dev        # modo local (sem Firebase) em http://localhost:5173
+npm test           # testes: preservação das localidades, otimização, divisão, links
+npm run build
+```
+Sem `firebaseConfig` preenchido, o app roda em **modo local** (dados no navegador, mesma chave `iplay_db` do arquivo antigo).
+
+O arquivo original está em `legacy/iPlay_Route.html` e é usado pelos testes para provar que nenhuma coordenada mudou.
