@@ -6,6 +6,20 @@ rotas otimizadas por vias reais e divisão automática entre equipes.
 Aplicação web instalável (PWA) hospedada no Cloudflare Pages, com dados compartilhados no Firebase.
 Custo previsto: R$ 0 (planos gratuitos, sem cartão cadastrado).
 
+## Sistema iPlay
+
+O site reúne as ferramentas da iPlay num só lugar, com o mesmo login Google:
+
+- **/** tela inicial: cartões das ferramentas liberadas para a pessoa, pedidos de acesso e usuários (administrador) e importação dos dados do iPlay Tasks antigo.
+- **/rotas** roteirização das equipes (o iPlay Route).
+- **/tarefas** quadro de tarefas e lembretes (o iPlay Tasks, sem o chat). Coleções `t_team`, `t_tasks` (+ `comments`), `t_log`, `t_reminders`.
+
+Cada pessoa tem o próprio cadastro em `users/{email}` com `tools` (ferramentas liberadas; sem o campo = todas), `admin` e `active`. Quem entra sem cadastro pode pedir acesso (`requests/{email}`). As regras do Firestore conferem a ferramenta em cada leitura e gravação.
+
+Anexos e fotos ficam no Cloudflare Workers KV (binding `FILES`, plano gratuito: 1 GB, 25 MiB por arquivo, 1.000 envios por dia), criados pelo Wrangler na primeira publicação. `POST /api/files` envia (login obrigatório), `GET /_blob/<id>` mostra.
+
+Testes locais com o Firebase Emulator: `VITE_EMULATOR=1 npx vite build` liga o aplicativo ao emulador (auth 9099, firestore 8080).
+
 ## Como funciona
 
 | Parte | Serviço | Onde fica |

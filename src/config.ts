@@ -13,3 +13,6 @@ export const hasFirebase = () => !!firebaseConfig.projectId;
 // Chave gratuita do ArcGIS Location Platform para o mapa de satélite (2 milhões de blocos por mês grátis).
 // Sem chave, o satélite da Esri aparece com a marca "API KEY REQUIRED".
 export const esriKey = "";
+
+// Só para testes locais com o Firebase Emulator (VITE_EMULATOR=1 no build de teste). Nunca ligado no site publicado.
+export const emulator = !!import.meta.env.VITE_EMULATOR;

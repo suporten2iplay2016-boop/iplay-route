@@ -25,7 +25,9 @@ const NAV: [View, string, string][] = [["rotas", "Rotas", "route"], ["locs", "Lo
 function shell() {
   app.innerHTML = `
   <header class="top">
-    <div class="brand"><img src="/img/logo_white.png" alt="iPlay"><span>Route</span></div>
+    <a class="brand" href="/" title="Início do Sistema iPlay" style="color:inherit;text-decoration:none"><img src="/img/logo_white.png" alt="iPlay"><span>Rotas</span></a>
+    <a class="tb" href="/" title="Início do Sistema iPlay">${ic("home")}</a>
+    <a class="tb" href="/tarefas" title="Tarefas">${ic("clip")}</a>
     <div class="grow"></div>
     <div class="sync" id="sync"><i></i><span></span></div>
     <button class="tb" data-a="sound" title="Sons" id="sndb"></button>
@@ -511,7 +513,7 @@ function bindSearch() {
 function loginScreen(err = "") {
   $("#boot").hidden = true; app.hidden = true;
   let d = document.querySelector<HTMLElement>(".login"); if (!d) { d = document.createElement("div"); d.className = "login"; document.body.append(d); }
-  d.innerHTML = `<div class="box"><img src="/img/logo.png" alt="iPlay Telecom"><h2 style="margin-top:14px">iPlay Route</h2><p>Roteirização das equipes técnicas</p>${err ? `<p style="color:var(--bad)">${esc(err)}</p>` : ""}<button class="btn w" id="gin">Entrar com Google</button></div>`;
+  d.innerHTML = `<div class="box"><img src="/img/logo.png" alt="iPlay Telecom"><h2 style="margin-top:14px">Sistema iPlay · Rotas</h2><p>Roteirização das equipes técnicas</p>${err ? `<p style="color:var(--bad)">${esc(err)}</p>` : ""}<button class="btn w" id="gin">Entrar com Google</button></div>`;
   $("#gin").onclick = async () => { try { await store.signIn(); } catch (e) { loginScreen("Não foi possível entrar: " + ((e as Error).message || e)); } };
 }
 
