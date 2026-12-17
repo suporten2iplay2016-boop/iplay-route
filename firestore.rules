@@ -32,6 +32,9 @@ service cloud.firestore {
       match /comments/{c} { allow read, write: if tool('tarefas'); }
     }
 
+    // Lembretes privados: cada pessoa só lê e grava a própria pasta (t_priv/<seu e-mail>/rem). Nem administradores veem os dos outros.
+    match /t_priv/{e}/rem/{id} { allow read, write: if tool('tarefas') && e == email(); }
+
     // demais dados
     match /{col}/{id} {
       allow read, write: if (tool('rotas') && col in ['locs', 'os', 'teams', 'matrix', 'regions', 'settings', 'log'])

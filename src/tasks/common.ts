@@ -1,7 +1,7 @@
 // Itens compartilhados entre o Sistema iPlay e as ferramentas.
 
 /** Nome das coleções do Tasks no Firestore (prefixo t_ para não misturar com o Route). */
-export const TASK_COLS: Record<string, string> = { tasks: "t_tasks", team: "t_team", log: "t_log", reminders: "t_reminders" };
+export const TASK_COLS: Record<string, string> = { tasks: "t_tasks", team: "t_team", log: "t_log", reminders: "t_reminders", priv: "t_priv" };
 
 /** Ferramentas do Sistema iPlay. Uma nova ferramenta entra aqui e nas regras do Firestore. */
 export const TOOLS = [
