@@ -97,6 +97,9 @@ h2.sec{font-size:16px;margin:0 0 10px;font-weight:800}
 .seg2 button.on{background:var(--soft);color:var(--ink)}
 .qa{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line-ctl);border-radius:14px;padding:6px 6px 6px 14px;margin-bottom:14px;box-shadow:var(--sh)}
 .qa input{flex:1;border:0;background:none;outline:none;min-height:42px;font-size:16px}
+.qa input.qa-dt{flex:0 0 auto;border:1px solid var(--line-ctl);font-size:14px;min-height:38px}
+.dq{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}.dq .pill{width:auto;min-height:30px;padding:0 11px;font-size:13px}
+@keyframes dqf{from{box-shadow:0 0 0 3px var(--acc)}to{box-shadow:0 0 0 0 transparent}}.inp.flash{animation:dqf .6s ease}
 .sel{min-height:40px;border-radius:10px;border:1px solid var(--line-ctl);background:var(--soft);padding:0 10px;font-size:14px;font-weight:600}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);overflow:hidden}
 .bh{display:flex;align-items:baseline;gap:10px;padding:14px 16px 10px;font-weight:800;font-size:17px;color:var(--ink)}
@@ -536,8 +539,20 @@ async function setStatus(id,st){const t=S.tasks[id];if(!t||t.status===st||!canEd
  try{await upd(id,p)}catch{return}
  log(st==='done'?'done':'status',t,`${(ST[t.status]||ST.todo).l} → ${ST[st].l}`);if(spawn)spawnNext(t)}
 async function setPrio(id,pr){const t=S.tasks[id];if(!t||t.priority===pr||!canEdit(t))return;try{await upd(id,{priority:pr,updatedAt:Date.now(),updatedBy:S.me})}catch{return}log('edit',t,`prioridade ${PR[t.priority]?.l||'—'} → ${PR[pr].l}`)}
-function dueOpt(k){const n=new Date();if(k==='today')return toL(n.getHours()>=17?atH(n,23,59):atH(n,18));if(k==='tomorrow')return toL(atH(addD(n,1),18));if(k==='friday'){let d=addD(n,1);while(d.getDay()!==5)d=addD(d,1);return toL(atH(d,18))}return ''}
-async function quickAdd(){const inp=$('#qa-t');const title=inp.value.trim();if(!title){inp.focus();return}const who=$('#qa-who').value;const due=dueOpt($('#qa-due').value);const now=Date.now();
+const DUE=[['today','Hoje'],['tomorrow','Amanhã'],['friday','Sexta'],['week','Em 7 dias'],['nextweek','Próxima semana (sexta)'],['d15','Em 15 dias'],['d30','Em 30 dias'],['month','Fim do mês'],['nextmonth','Fim do próximo mês']];
+const DUEQ=[['today','Hoje'],['tomorrow','Amanhã'],['friday','Sexta'],['week','+7 dias'],['d15','+15 dias'],['d30','+30 dias'],['month','Fim do mês']];
+function dueOpt(k){const n=new Date();const fri=d=>{d=addD(d,1);while(d.getDay()!==5)d=addD(d,1);return d};const eom=add=>new Date(n.getFullYear(),n.getMonth()+1+add,0);
+ if(k==='today')return toL(n.getHours()>=17?atH(n,23,59):atH(n,18));
+ if(k==='tomorrow')return toL(atH(addD(n,1),18));
+ if(k==='friday')return toL(atH(fri(n),18));
+ if(k==='nextweek')return toL(atH(addD(n,((8-n.getDay())%7||7)+4),18));
+ if(k==='week')return toL(atH(addD(n,7),18));
+ if(k==='d15')return toL(atH(addD(n,15),18));
+ if(k==='d30')return toL(atH(addD(n,30),18));
+ if(k==='month'){const d=eom(0);return toL(dkey(d)===dkey(n)&&n.getHours()>=17?atH(n,23,59):atH(d,18))}
+ if(k==='nextmonth')return toL(atH(eom(1),18));
+ return ''}
+async function quickAdd(){const inp=$('#qa-t');const title=inp.value.trim();if(!title){inp.focus();return}const who=$('#qa-who').value;const dk=$('#qa-due').value;let due;if(dk==='custom'){due=$('#qa-dt').value;if(!due){toast('Escolha a data e a hora do prazo.',true);$('#qa-dt').focus();return}}else due=dueOpt(dk);const now=Date.now();
  const team=who==='__team';const n={title,desc:'',assignees:team?[S.me]:[who||S.me],scope:team?'team':'individual',priority:'med',status:'todo',start:'',due,recur:'none',attachments:[],createdBy:S.me,createdAt:now,updatedAt:now,updatedBy:S.me,doneBy:null,doneAt:null,spawnedNext:false};
  inp.value='';try{const r=await S.db.collection('tasks').add(n);log('create',{id:r.id,title},team?'coletiva':n.assignees[0]!==S.me?'para '+nm(n.assignees[0]):'')}catch(e){fail(e);inp.value=title}}
 
@@ -575,7 +590,7 @@ function vTasks(){const all=visible();const open=all.filter(t=>t.status!=='done'
  return `<div class="kpis">${k.map(([key,l,v,c])=>`<button class="kpi ${(f.chip===key)||(key==='open'&&f.chip==='all')?'on':''}" style="--kc:${c}" data-chip="${key==='open'?'all':key}"><span class="ki">${ic({open:'tasks',doing:'rep',late:'warn',done:'check'}[key],20)}</span><span class="kt"><span>${l}</span><b>${v}</b></span></button>`).join('')}</div>
  <h2 class="sec">Equipe</h2><div class="team">${team}</div>
  <div class="chips">${chips.map(([key,l])=>`<button class="chip ${f.chip===key?'on':''}" data-chip="${key}">${l}</button>`).join('')}<span class="gap"></span><label class="search">${ic('search',16)}<input id="fq" type="search" placeholder="Buscar" value="${esc(f.q)}" aria-label="Buscar tarefa"></label><span class="seg2"><button class="${S.mode==='list'?'on':''}" data-mode="list">${ic('list',16)}Lista</button><button class="${S.mode==='board'?'on':''}" data-mode="board">${ic('board',16)}Quadro</button></span></div>
- <div class="qa"><input id="qa-t" placeholder="Digite uma tarefa e pressione Enter…" aria-label="Nova tarefa rápida" maxlength="160"><select class="sel" id="qa-who" aria-label="Responsável">${whoOpts}</select><select class="sel" id="qa-due" aria-label="Prazo"><option value="">Sem prazo</option><option value="today">Hoje</option><option value="tomorrow">Amanhã</option><option value="friday">Sexta</option></select><button class="btn" data-act="qa">Adicionar</button></div>
+ <div class="qa"><input id="qa-t" placeholder="Digite uma tarefa e pressione Enter…" aria-label="Nova tarefa rápida" maxlength="160"><select class="sel" id="qa-who" aria-label="Responsável">${whoOpts}</select><select class="sel" id="qa-due" aria-label="Prazo"><option value="">Sem prazo</option>${DUE.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}<option value="custom">Escolher data e hora…</option></select><input class="sel qa-dt" type="datetime-local" id="qa-dt" aria-label="Data e hora do prazo" hidden><button class="btn" data-act="qa">Adicionar</button></div>
  <div id="tlist">${S.mode==='board'?board():table()}</div>`}
 function table(){const f=S.f;let l=filtered();const done=f.chip==='done';l=done?l.filter(t=>t.status==='done').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,100):l.filter(t=>t.status!=='done').sort(sortT);
  const title=done?'Concluídas':f.chip==='late'?'Atrasadas':f.chip==='today'?'Para hoje':f.chip==='mine'?'Minhas tarefas pendentes':f.chip==='doing'?'Em andamento':'Tarefas pendentes';
@@ -774,9 +789,9 @@ function addEmo(e){const ta=$('#cin');if(!ta)return;const a=ta.selectionStart??t
 function paint(){if(!S.me)return;paintChrome();const vb=$('#vbody');if(!vb)return;
  if(S.view==='chat'){if(!$('#chat')){vb.innerHTML=vChat();paintList();paintHead();paintMsgs();paintLinked();markRead()}else{paintList();paintHead();paintTyping()}return}
  const ae=document.activeElement;const keep=ae&&ae.id&&vb.contains(ae)?{id:ae.id,v:ae.value,s:ae.selectionStart}:null;
- const qa={t:$('#qa-t')?.value,w:$('#qa-who')?.value,d:$('#qa-due')?.value};
+ const qa={t:$('#qa-t')?.value,w:$('#qa-who')?.value,d:$('#qa-due')?.value,dt:$('#qa-dt')?.value};
  vb.innerHTML=({tasks:vTasks,lembretes:vRem,panel:vPanel,config:vConfig}[S.view]||vTasks)();
- if(S.view==='tasks'&&qa.t!=null){$('#qa-t').value=qa.t;if(qa.w&&[...$('#qa-who').options].some(o=>o.value===qa.w))$('#qa-who').value=qa.w;$('#qa-due').value=qa.d||''}
+ if(S.view==='tasks'&&qa.t!=null){$('#qa-t').value=qa.t;if(qa.w&&[...$('#qa-who').options].some(o=>o.value===qa.w))$('#qa-who').value=qa.w;$('#qa-due').value=qa.d||'';$('#qa-dt').value=qa.dt||'';$('#qa-dt').hidden=qa.d!=='custom'}
  if(keep){const el=document.getElementById(keep.id);if(el){if(el.value!==keep.v)el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch{}}}}
 function go(v){if(!TITLES[v])v='tasks';S.view=v;if(v==='chat'&&innerWidth>680)S.chOpen=true;try{history.replaceState(null,'','#'+v)}catch{}$('#side')?.classList.remove('open');$('#vbody').innerHTML='';paint();window.scrollTo(0,0)}
 
@@ -811,6 +826,7 @@ function drawForm(){const id=S.drawer==='new'?null:S.drawer;const t=id?S.tasks[i
  <div class="full"><label class="l">Prioridade</label><div class="seg">${Object.entries(PR).map(([k,p])=>`<button type="button" data-fpr="${k}" class="${d.priority===k?'on':''}" style="--sc:${p.c}" ${ed?'':'disabled'}>${p.l}</button>`).join('')}</div></div>
  <div><label class="l" for="f-start">Início</label><input class="inp" type="datetime-local" id="f-start" value="${esc(d.start)}" ${ed?'':'readonly'}></div>
  <div><label class="l" for="f-due">Prazo</label><input class="inp" type="datetime-local" id="f-due" value="${esc(d.due)}" ${ed?'':'readonly'}></div>
+ ${ed?`<div class="full dq" role="group" aria-label="Atalhos de prazo">${DUEQ.map(([k,l])=>`<button type="button" class="pill" data-dq="${k}">${l}</button>`).join('')}<button type="button" class="pill" data-dq="">Sem prazo</button></div>`:''}
  <div class="full"><label class="l" for="f-rec">Repetir</label><select class="inp" id="f-rec" ${ed?'':'disabled'}>${Object.entries(REC).map(([k,l])=>`<option value="${k}" ${d.recur===k?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="full"><label class="l" for="f-desc">Descrição</label><textarea class="inp" id="f-desc" placeholder="Detalhes, cliente, contrato…" ${ed?'':'readonly'}>${esc(d.desc)}</textarea></div></div>
  ${t?`<div class="dsec" id="s-cm"></div><div class="dsec" id="s-att"></div><details class="dsec" id="s-hist"></details>`:''}`;
@@ -910,6 +926,7 @@ document.addEventListener('click',async e=>{const T=e.target;const a=s=>T.closes
  if(el=a('[data-asg]')){const id=el.dataset.asg;readForm();const i=draft.assignees.indexOf(id);if(draft.scope!=='team')draft.assignees=[id];else if(i>=0)draft.assignees.splice(i,1);else draft.assignees.push(id);S.dirty=true;drawForm();drawerLive();return}
  if(el=a('[data-scope]')){readForm();draft.scope=el.dataset.scope;if(draft.scope==='individual'&&draft.assignees.length>1)draft.assignees=[draft.assignees.includes(S.me)?S.me:draft.assignees[0]];S.dirty=true;drawForm();drawerLive();return}
  if(el=a('[data-fst]')){readForm();draft.status=el.dataset.fst;S.dirty=true;drawForm();drawerLive();return}
+ if(el=a('[data-dq]')){const f=$('#f-due');if(f&&!f.readOnly){f.value=dueOpt(el.dataset.dq);S.dirty=true;f.classList.remove('flash');void f.offsetWidth;f.classList.add('flash')}return}
  if(el=a('[data-fpr]')){readForm();draft.priority=el.dataset.fpr;S.dirty=true;drawForm();drawerLive();return}
  if(el=a('[data-rmatt]')){const t=S.tasks[S.drawer];if(!t)return;const i=+el.dataset.rmatt;const list=[...(t.attachments||[])];const x=list[i];if(!x)return;confirmBox('Remover anexo?',x.name||'Anexo','Remover',async()=>{list.splice(i,1);try{await upd(t.id,{attachments:list,updatedAt:Date.now(),updatedBy:S.me});log('unattach',t,x.name);if(x.kind==='file'&&x.assetId&&S.assets)S.assets.delete(x.assetId).catch(()=>{})}catch{}});return}
  if(el=a('[data-act]')){const act=el.dataset.act;
@@ -941,7 +958,8 @@ document.addEventListener('click',async e=>{const T=e.target;const a=s=>T.closes
   return}
  if(!a('#side')&&!a('.burger'))$('#side')?.classList.remove('open')});
 document.addEventListener('change',async e=>{const T=e.target;
- if(T.id==='snd'){S.sound=T.checked;store.set('sound',T.checked?'1':'0');if(T.checked)beep()}
+ if(T.id==='qa-due'){const x=$('#qa-dt');x.hidden=T.value!=='custom';if(!x.hidden){if(!x.value)x.value=dueOpt('tomorrow');x.focus();try{x.showPicker()}catch{}}}
+ else if(T.id==='snd'){S.sound=T.checked;store.set('sound',T.checked?'1':'0');if(T.checked)beep()}
  else if(/^pf-/.test(T.id)){S.pf[T.id.slice(3)]=T.value;paint()}
  else if(T.id==='c-file'){const f=T.files[0];T.value='';sendFile(f)}
  else if(T.id==='f-file'){const f=T.files[0];const t=S.tasks[S.drawer];if(!f||!t||!S.assets)return;if(f.size>32*1024*1024){toast('Arquivo acima de 32 MB.',true);return}toast('Enviando '+f.name+'…');
