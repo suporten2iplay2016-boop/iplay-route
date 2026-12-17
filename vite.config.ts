@@ -34,6 +34,17 @@ export default defineConfig({
         importScripts: ["push-sw.js"],
         runtimeCaching: [
           {
+            // fontes do Google: guardadas no computador, a troca de tela não espera baixar de novo
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\//,
+            handler: "StaleWhileRevalidate",
+            options: { cacheName: "google-fonts-css", expiration: { maxEntries: 10 } },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\//,
+            handler: "CacheFirst",
+            options: { cacheName: "google-fonts", expiration: { maxEntries: 40, maxAgeSeconds: 365 * 86400 }, cacheableResponse: { statuses: [0, 200] } },
+          },
+          {
             // blocos de mapa já vistos abrem sem baixar de novo
             urlPattern: /^https:\/\/([a-d]\.)?basemaps\.cartocdn\.com\/|^https:\/\/server\.arcgisonline\.com\/|^https:\/\/ibasemaps-api\.arcgis\.com\//,
             handler: "CacheFirst",

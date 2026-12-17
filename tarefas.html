@@ -1052,7 +1052,7 @@ async function boot(){const C=window.claude;if(!C||!C.use){S.err='nodb';gate();r
  const[db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db){S.err='nodb';gate();return}S.db=db;S.user=user;
  S.uid=user?await user.id():null;S.owner=user?!!(await user.isOwner()):false;gate();if(!S.uid)return;
  const timer=setTimeout(()=>{S.slow=true;render()},10000);
- db.collection('team').onSnapshot(s=>{S.team=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache){S.ready.team=true;clearTimeout(timer);S.slow=false}resolveMe();if(S.booted&&S.me)startChat();render()},()=>{S.ready.team=true;render()});
+ db.collection('team').onSnapshot(s=>{S.team=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(s.metadata.fromCache&&s.size)S.ready.team=true;/* cópia guardada: mostra na hora, o servidor atualiza em seguida */if(!s.metadata.fromCache){S.ready.team=true;clearTimeout(timer);S.slow=false}resolveMe();if(S.booted&&S.me)startChat();render()},()=>{S.ready.team=true;render()});
  let tReady=false;db.collection('tasks').onSnapshot(s=>{const prev=S.tasks||{};S.tasks=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
   if(tReady&&S.me)for(const c of s.docChanges()){if(c.type==='removed')continue;const t=S.tasks[c.doc.id];if(!t||!asg(t).includes(S.me)||t.status==='done')continue;const by=c.type==='added'?t.createdBy:t.updatedBy;if(!by||by===S.me)continue;if(c.type==='modified'&&(!prev[t.id]||asg(prev[t.id]).includes(S.me)))continue;
    alertPush({kind:'task',key:'t:'+t.id,id:t.id,title:t.title,lines:[`${first(by)} atribuiu a você`+(t.due?` · prazo ${dayLabel(parseL(t.due))}${t.due.length>10?' '+t.due.slice(11,16):''}`:'')],btn:['Abrir','tasks'],ntitle:'📋 Nova tarefa para você',nbody:t.title})}

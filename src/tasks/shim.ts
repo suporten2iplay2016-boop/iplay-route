@@ -15,6 +15,8 @@ const app = firebase.initializeApp(firebaseConfig);
 const auth = app.auth();
 const fs = app.firestore();
 if (emulator) { auth.useEmulator("http://127.0.0.1:9099"); fs.useEmulator("127.0.0.1", 8080); }
+// cópia do banco guardada neste computador: ao abrir Tarefas, o que já foi visto aparece na hora e o servidor atualiza em seguida
+fs.enablePersistence({ synchronizeTabs: true }).catch(() => { /* navegador sem IndexedDB: segue só com a rede */ });
 
 /** Coleções do Tasks ganham o prefixo t_ para não misturar com as do Route. O chat foi removido: qualquer outra coleção é negada pelas regras. */
 const fix = (p: string) => { const [a, ...r] = p.split("/"); return [TASK_COLS[a] || "x_" + a, ...r].join("/"); };
@@ -38,8 +40,12 @@ auth.onAuthStateChanged(async u => {
   if (started) return;
   const email = (u.email || "").toLowerCase();
   let me: any = null;
-  try { const d = await fs.doc("users/" + email).get(); me = d.exists ? d.data() : null; } catch { me = null; }
-  if (!me || me.active === false || (Array.isArray(me.tools) && !me.tools.includes("tarefas"))) { location.replace("/"); return; }
+  const ref = fs.doc("users/" + email);
+  const bad = (v: any) => !v || v.active === false || (Array.isArray(v.tools) && !v.tools.includes("tarefas"));
+  // cadastro guardado abre na hora; o servidor confere em segundo plano e tira a pessoa daqui se o acesso mudou
+  try { const c = await ref.get({ source: "cache" }); if (c.exists) { me = c.data(); ref.get({ source: "server" }).then(s => { const v = s.exists ? s.data() : null; if (bad(v)) location.replace("/"); else if (!!v?.admin !== !!me?.admin) location.reload(); }, () => {}); } } catch { me = null; }
+  if (!me) { try { const d = await ref.get(); me = d.exists ? d.data() : null; } catch { me = null; } }
+  if (bad(me)) { location.replace("/"); return; }
   started = true;
   const user = { id: async () => email, isOwner: async () => !!me.admin, email, name: u.displayName || email };
   (window as any).claude = { use: async (k: string) => (k === "db" ? db : k === "user" ? user : k === "assets" ? assets : null) };
