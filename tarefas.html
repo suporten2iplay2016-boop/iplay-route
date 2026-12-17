@@ -220,6 +220,9 @@ h2.sec{font-size:16px;margin:0 0 10px;font-weight:800}
 .rc.done .bd b{text-decoration:line-through;color:var(--mute)}.rc.done .ck span{background:var(--s-done);border-color:var(--s-done)}
 .rc .ck[disabled]{opacity:.4;cursor:default}
 .rc .rt2{display:none}
+.privck{display:flex;gap:10px;align-items:center;padding:10px 12px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;min-height:44px}
+.privck input{width:20px;height:20px;flex:none}.privck>.ico{flex:none}.privck span{display:flex;flex-direction:column}.privck small{color:var(--mute);font-size:12px}
+.privck:has(input:checked){border-color:var(--acc-tx);background:var(--soft)}
 /* movimento no hover (desligado com movimento reduzido) */
 .btn,.chip,.kpi,.tm,.card,.pal,.nav button,.ci,.cal button,.seg2 button,.mpill button,.pill,.ib,.ed,.who button,.nx,.rc,.palbtn{transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease,border-color .16s ease,color .16s ease}
 .btn:not([disabled]):hover,.chip:hover,.ib:hover,.seg2 button:hover,.mpill button:hover{transform:translateY(-1px)}
@@ -415,7 +418,7 @@ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',warn:'<path d="M12 3l10 18H2z"/><path
 trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',check:'<path d="M5 12l5 5 9-10"/>',send:'<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
 fs:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',fsx:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
 reply:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',alarm:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3L2 6M19 3l3 3"/>',
-hash:'<path d="M5 9h14M5 15h14M10 3L8 21M16 3l-2 18"/>',bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/>'};
+lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',hash:'<path d="M5 9h14M5 15h14M10 3L8 21M16 3l-2 18"/>',bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/>'};
 const ic=(n,s=18)=>`<svg class="ico" style="width:${s}px;height:${s}px" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 const ST={todo:{l:'Não iniciada',c:'var(--s-todo)'},doing:{l:'Em andamento',c:'var(--s-doing)'},wait:{l:'Aguardando',c:'var(--s-wait)'},done:{l:'Concluída',c:'var(--s-done)'}};
 const LATE={l:'Atrasada',c:'var(--s-late)',sol:1};
@@ -717,14 +720,16 @@ function vConfig(){const all=Object.values(S.team).sort((a,b)=>(a.active===false
  ${isAdmin()?`<div class="panel" style="margin-top:14px"><h3 style="display:flex;justify-content:space-between;align-items:center">Usuários<button class="btn sm pri" data-addmem>${ic('plus',16)}Adicionar</button></h3><div class="ulist">${all.map(m=>`<div class="urow" style="${m.active===false?'opacity:.55':''}">${av(m.id,46)}<div><b>${esc(m.name)}</b><small>${esc(m.cargo||'Suporte interno')} · ${m.uid?(S.online.has(m.id)?'online agora':'acesso vinculado'):'aguardando primeiro acesso'}</small></div><span class="badge">${m.active===false?'Inativo':m.role==='admin'?'Líder':'Colaborador'}</span><button class="btn sm" data-editmem="${esc(m.id)}">Editar</button></div>`).join('')}</div>
  <p class="note">Para alguém entrar, libere o e-mail Google da pessoa na tela inicial do Sistema iPlay (Usuários). No primeiro acesso a pessoa escolhe o próprio perfil.</p></div>`:''}`}
 
-// ---------- lembretes (compartilhados com toda a equipe) ----------
+// ---------- lembretes (compartilhados com a equipe, ou privados de quem criou) ----------
 const RREC={none:'Não repete',daily:'Todo dia',weekdays:'Dias úteis',weekly:'Toda semana',monthly:'Todo mês'};
 const remAt=r=>parseL((r.date||'')+(r.time?'T'+r.time:'T08:00'));
 const forMe=r=>!r.who||r.who==='team'||r.who===S.me;
 const remOpen=()=>Object.values(S.rem).filter(r=>!r.done&&remAt(r));
 const remDue=()=>{const n=new Date();return remOpen().filter(r=>forMe(r)&&remAt(r)<=n)};
 const remKey=r=>r.id+'@'+r.date+(r.time||'');
-const remWho=r=>!r.who||r.who==='team'?'Toda a equipe':first(r.who);
+const remWho=r=>r.priv?'Só você (privado)':!r.who||r.who==='team'?'Toda a equipe':first(r.who);
+const privCol=()=>'priv/'+S.uid+'/rem';
+const remPath=r=>r.priv?privCol()+'/'+r.doc:'reminders/'+r.id;
 const remSub=r=>[r.client,r.phone].filter(Boolean).map(String).join(' · ');
 let remSeen;try{remSeen=new Set(JSON.parse(store.get('remSeen')||'[]'))}catch{remSeen=new Set()}
 function remCheck(){if(!S.me||!S.booted||!S.ready.rem)return;const due=remDue();
@@ -738,9 +743,9 @@ function occurs(r,day){const base=parseL(r.date);if(!base)return false;const b=s
 function nextDate(r){const b=parseL(r.date);let d=sod(b);const t=sod(new Date());const step=x=>{const y=new Date(x);if(r.recur==='monthly')y.setMonth(y.getMonth()+1);else if(r.recur==='weekly')y.setDate(y.getDate()+7);else{y.setDate(y.getDate()+1);if(r.recur==='weekdays')while(y.getDay()===0||y.getDay()===6)y.setDate(y.getDate()+1)}return y};
  d=step(d);while(d<t)d=step(d);return dkey(d)}
 const shortDay=d=>{const l=dayLabel(d);return /^(Hoje|Ontem)/.test(l)?l:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
-function remCard(r,day){const d=remAt(r);const proj=dkey(day)!==r.date;const late=!r.done&&!proj&&d<=new Date();const can=r.by===S.me||isAdmin();const kc=r.done?'var(--s-done)':late?'var(--s-late)':'var(--acc)';
- return `<div class="rc ${r.done?'done':''}" style="--kc:${kc}"><button class="ck" data-remdone="${esc(r.id)}" ${proj?'disabled':''} aria-label="${r.done?'Reabrir':'Concluir'} lembrete"><span>${r.done?ic('check',14):''}</span></button><span class="rico">${ic(r.phone?'phone':'alarm',20)}</span>
- <div class="bd"><b>${esc(r.title)}</b><span class="rt rt2 ${late?'late':''}">${late?esc(shortDay(d))+' ':''}${r.time?esc(r.time):'8:00'}</span>${remSub(r)?`<small>${esc(remSub(r))}</small>`:''}<small>${ic('team',14)} ${esc(remWho(r))}${r.recur&&r.recur!=='none'?` · ${ic('rep',14)} ${esc(RREC[r.recur]||'')}`:''}${r.note?` · ${esc(r.note)}`:''}</small></div>
+function remCard(r,day){const d=remAt(r);const proj=dkey(day)!==r.date;const late=!r.done&&!proj&&d<=new Date();const can=r.priv||r.by===S.me||isAdmin();const kc=r.priv&&!r.done&&!late?'var(--ink)':r.done?'var(--s-done)':late?'var(--s-late)':'var(--acc)';
+ return `<div class="rc ${r.done?'done':''}" style="--kc:${kc}"><button class="ck" data-remdone="${esc(r.id)}" ${proj?'disabled':''} aria-label="${r.done?'Reabrir':'Concluir'} lembrete"><span>${r.done?ic('check',14):''}</span></button><span class="rico">${ic(r.priv?'lock':r.phone?'phone':'alarm',20)}</span>
+ <div class="bd"><b>${esc(r.title)}</b><span class="rt rt2 ${late?'late':''}">${late?esc(shortDay(d))+' ':''}${r.time?esc(r.time):'8:00'}</span>${remSub(r)?`<small>${esc(remSub(r))}</small>`:''}<small>${ic(r.priv?'lock':'team',14)} ${esc(remWho(r))}${r.recur&&r.recur!=='none'?` · ${ic('rep',14)} ${esc(RREC[r.recur]||'')}`:''}${r.note?` · ${esc(r.note)}`:''}</small></div>
  <span class="rt ${late?'late':''}">${late?esc(shortDay(d))+' ':''}${r.time?esc(r.time):'8:00'}</span>${can?`<button class="ed" data-remedit="${esc(r.id)}" aria-label="Editar lembrete">${ic('pen')}</button>`:''}</div>`}
 function vRem(){const now=new Date();const R=S.rm||(S.rm={y:now.getFullYear(),m:now.getMonth(),sel:dkey(now)});const all=Object.values(S.rem);
  const first1=new Date(R.y,R.m,1),days=new Date(R.y,R.m+1,0).getDate();const start=addD(first1,-first1.getDay());
@@ -758,29 +763,35 @@ function vRem(){const now=new Date();const R=S.rm||(S.rm={y:now.getFullYear(),m:
  <div class="legend"><span><i style="background:var(--acc-tx)"></i>Agendado</span><span><i style="background:var(--s-late)"></i>Vencido</span><span><i style="background:var(--s-done)"></i>Concluído</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--acc-tx)"></i>Repetição</span></div></div>
  <div><div class="panel"><h3 style="display:flex;align-items:center;gap:8px">${esc(dayLabel(sd))}${dayLabel(sd).startsWith('Hoje')||dayLabel(sd).startsWith('Ontem')?`<small style="color:var(--mute);font-weight:600;font-size:13px">${dm(sd)}</small>`:''}<span style="flex:1"></span><button class="btn sm" data-act="remnew">${ic('plus',16)}Novo</button></h3>${list.map(r=>remCard(r,sd)).join('')||`<div class="empty">Nenhum lembrete neste dia.</div>`}</div>
  ${late.length?`<div class="panel" style="margin-top:14px"><h3 style="display:flex;align-items:center;gap:8px;color:var(--late-tx)">${ic('warn')}Vencidos <small style="color:var(--mute);font-weight:600">${late.length}</small></h3>${late.map(r=>remCard(r,parseL(r.date))).join('')}</div>`:''}</div></div>
- <p class="note">Toda a equipe vê os lembretes. O aviso (janela, som e número no menu) chega no dia e na hora para quem foi marcado. Sem hora, o aviso é às 8h.</p>`}
-function remForm(id){const r=id?S.rem[id]:null;if(id&&!r)return;const sel=S.rm?.sel||dkey(new Date());const v=r||{title:'',client:'',phone:'',date:sel,time:'',who:'team',recur:'none',note:''};
- const L=modal(`<h3>${r?'Editar lembrete':'Novo lembrete'}</h3><p>Toda a equipe vê. Quem estiver marcado recebe o aviso.</p>
+ <p class="note">Toda a equipe vê os lembretes, menos os marcados como <b>privado</b> (cadeado), que só quem criou vê. O aviso (janela, som e número no menu) chega no dia e na hora para quem foi marcado. Sem hora, o aviso é às 8h.</p>`}
+function remForm(id){const r=id?S.rem[id]:null;if(id&&!r)return;const sel=S.rm?.sel||dkey(new Date());const v=r||{title:'',client:'',phone:'',date:sel,time:'',who:'team',recur:'none',note:'',priv:false};
+ const L=modal(`<h3>${r?'Editar lembrete':'Novo lembrete'}</h3><p id="r-info">${v.priv?'Privado: só você vê e só você recebe o aviso.':'Toda a equipe vê. Quem estiver marcado recebe o aviso.'}</p>
+ <label class="privck"><input type="checkbox" id="r-priv" ${v.priv?'checked':''}>${ic('lock',18)}<span><b>Privado</b><small>Só eu vejo este lembrete. O resto da equipe não vê nem recebe aviso.</small></span></label>
  <div class="fg"><div class="full"><label class="l" for="r-t">Lembrete</label><input class="inp" id="r-t" maxlength="160" placeholder="Ex.: Ligar para confirmar a instalação" value="${esc(v.title)}"></div>
  <div><label class="l" for="r-c">Cliente (opcional)</label><input class="inp" id="r-c" maxlength="80" value="${esc(v.client||'')}"></div>
  <div><label class="l" for="r-p">Telefone (opcional)</label><input class="inp" id="r-p" maxlength="30" inputmode="tel" value="${esc(v.phone||'')}"></div>
  <div><label class="l" for="r-d">Dia</label><input class="inp" type="date" id="r-d" value="${esc(v.date)}"></div>
  <div><label class="l" for="r-h">Hora (opcional)</label><input class="inp" type="time" id="r-h" value="${esc(v.time||'')}"></div>
- <div><label class="l" for="r-w">Avisar</label><select class="inp" id="r-w"><option value="team">Toda a equipe</option>${active().map(m=>`<option value="${esc(m.id)}" ${v.who===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
+ <div id="r-wb"><label class="l" for="r-w">Avisar</label><select class="inp" id="r-w"><option value="team">Toda a equipe</option>${active().map(m=>`<option value="${esc(m.id)}" ${v.who===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
  <div><label class="l" for="r-r">Repetir</label><select class="inp" id="r-r">${Object.entries(RREC).map(([k,l])=>`<option value="${k}" ${v.recur===k?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="full"><label class="l" for="r-n">Observação (opcional)</label><input class="inp" id="r-n" maxlength="300" value="${esc(v.note||'')}"></div></div>
  <div class="mact">${r?`<button class="btn danger" id="r-del" style="margin-right:auto">${ic('trash',16)}Excluir</button>`:''}<button class="btn" data-mclose>Cancelar</button><button class="btn pri" id="r-ok">${r?'Salvar':'Criar lembrete'}</button></div>`);
  const q=s=>L.querySelector(s);
+ const pv=()=>{const on=q('#r-priv').checked;q('#r-w').disabled=on;q('#r-wb').style.opacity=on?.45:1;q('#r-info').textContent=on?'Privado: só você vê e só você recebe o aviso.':'Toda a equipe vê. Quem estiver marcado recebe o aviso.'};q('#r-priv').onchange=pv;pv();
  if(r)q('#r-del').onclick=()=>{mclose();remDel(r.id)};
  q('#r-ok').onclick=async()=>{const title=q('#r-t').value.trim(),date=q('#r-d').value,time=q('#r-h').value;
   if(!title){toast('Escreva o lembrete.',true);return}if(!/^\d{4}-\d\d-\d\d$/.test(date)){toast('Escolha o dia.',true);return}
   const who=q('#r-w').value,recur=q('#r-r').value;const d={title:title.slice(0,160),client:q('#r-c').value.trim().slice(0,80),phone:q('#r-p').value.trim().slice(0,30),date,time:/^\d\d:\d\d$/.test(time)?time:'',who:who==='team'||S.team[who]?who:'team',recur:RREC[recur]?recur:'none',note:q('#r-n').value.trim().slice(0,300)};
-  q('#r-ok').disabled=true;try{if(r){await S.db.doc('reminders/'+r.id).update({...d,updatedAt:Date.now(),updatedBy:S.me});log('remedit',{title:d.title},'')}else{await S.db.collection('reminders').add({...d,by:S.me,at:Date.now(),done:false});log('rem',{title:d.title},`para ${dayLabel(parseL(date))}${d.time?' '+d.time:''}`)}
-   S.rm={...(S.rm||{}),y:+date.slice(0,4),m:+date.slice(5,7)-1,sel:date};mclose();toast(r?'Lembrete atualizado.':'Lembrete criado para a equipe.');if(S.view==='lembretes')paint()}catch(e){fail(e);q('#r-ok').disabled=false}}}
+  const priv=q('#r-priv').checked;if(priv)d.who=S.me||'team';
+  // privado não entra no histórico da equipe (o histórico é visível para todos)
+  q('#r-ok').disabled=true;try{if(r&&!!r.priv===priv){await S.db.doc(remPath(r)).update({...d,updatedAt:Date.now(),updatedBy:S.me});if(!priv)log('remedit',{title:d.title},'')}
+   else{const base=r?{by:r.by||S.me,at:r.at||Date.now(),done:!!r.done}:{by:S.me,at:Date.now(),done:false};await S.db.collection(priv?privCol():'reminders').add({...base,...d});
+    if(r){await S.db.doc(remPath(r)).delete();if(!r.priv)log('remdel',{title:r.title},'virou privado')}else if(!priv)log('rem',{title:d.title},`para ${dayLabel(parseL(date))}${d.time?' '+d.time:''}`)}
+   S.rm={...(S.rm||{}),y:+date.slice(0,4),m:+date.slice(5,7)-1,sel:date};mclose();toast(r?'Lembrete atualizado.':priv?'Lembrete privado criado. Só você vê.':'Lembrete criado para a equipe.');if(S.view==='lembretes')paint()}catch(e){fail(e);q('#r-ok').disabled=false}}}
 async function remToggle(id){const r=S.rem[id];if(!r)return;
- if(!r.done&&r.recur&&r.recur!=='none'){const nd=nextDate(r);try{await S.db.doc('reminders/'+id).update({date:nd,lastDoneBy:S.me,lastDoneAt:Date.now()});log('remdone',{title:r.title},`próximo: ${dayLabel(parseL(nd))}`);toast('Feito. Próximo aviso: '+dayLabel(parseL(nd))+'.')}catch(e){fail(e)}return}
- const done=!r.done;try{await S.db.doc('reminders/'+id).update(done?{done:true,doneBy:S.me,doneAt:Date.now()}:{done:false,doneBy:null,doneAt:null});if(done)log('remdone',{title:r.title},'')}catch(e){fail(e)}}
-function remDel(id){const r=S.rem[id];if(!r)return;confirmBox('Excluir lembrete?',`“${r.title}” some para toda a equipe.`,'Excluir',async()=>{try{await S.db.doc('reminders/'+id).delete();log('remdel',{title:r.title},'')}catch(e){fail(e)}})}
+ if(!r.done&&r.recur&&r.recur!=='none'){const nd=nextDate(r);try{await S.db.doc(remPath(r)).update({date:nd,lastDoneBy:S.me,lastDoneAt:Date.now()});if(!r.priv)log('remdone',{title:r.title},`próximo: ${dayLabel(parseL(nd))}`);toast('Feito. Próximo aviso: '+dayLabel(parseL(nd))+'.')}catch(e){fail(e)}return}
+ const done=!r.done;try{await S.db.doc(remPath(r)).update(done?{done:true,doneBy:S.me,doneAt:Date.now()}:{done:false,doneBy:null,doneAt:null});if(done&&!r.priv)log('remdone',{title:r.title},'')}catch(e){fail(e)}}
+function remDel(id){const r=S.rem[id];if(!r)return;confirmBox('Excluir lembrete?',r.priv?`“${r.title}” será apagado.`:`“${r.title}” some para toda a equipe.`,'Excluir',async()=>{try{await S.db.doc(remPath(r)).delete();if(!r.priv)log('remdel',{title:r.title},'')}catch(e){fail(e)}})}
 const EMO='😀 😂 😊 😍 😎 🤔 😅 😢 😡 😴 👍 👎 👏 🙏 💪 👀 🙌 🤝 👋 ✅ ❌ ⚠️ 🔥 🎉 ❤️ 💡 📌 📞 📅 ⏰ 🚀 ☕'.split(' ');
 function emoPop(btn){const P=$('#pop');P.className='emo';P.innerHTML=`<div class="emog">${EMO.map(e=>`<button type="button" data-emo="${e}" aria-label="${e}">${e}</button>`).join('')}</div>`;place(btn,P)}
 function addEmo(e){const ta=$('#cin');if(!ta)return;const a=ta.selectionStart??ta.value.length,b=ta.selectionEnd??a;ta.setRangeText(e,a,b,'end');ta.focus();autoGrow(ta);setTyping(true)}
@@ -997,7 +1008,10 @@ async function boot(){const C=window.claude;if(!C||!C.use){S.err='nodb';gate();r
    alertPush({kind:'task',key:'t:'+t.id,id:t.id,title:t.title,lines:[`${first(by)} atribuiu a você`+(t.due?` · prazo ${dayLabel(parseL(t.due))}${t.due.length>10?' '+t.due.slice(11,16):''}`:'')],btn:['Abrir','tasks'],ntitle:'📋 Nova tarefa para você',nbody:t.title})}
   if(!s.metadata.fromCache)tReady=true;if(S.view==='chat'&&S.booted){paintChrome();paintMsgs()}else render()},()=>{});
  db.collection('log').orderBy('at','desc').limit(400).onSnapshot(s=>{S.log=s.docs.map(d=>({id:d.id,...d.data()}));if(S.view==='panel'||S.drawer)render()},()=>{});
- db.collection('reminders').onSnapshot(s=>{S.rem=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache)S.ready.rem=true;if(S.view==='lembretes'&&!$('#mdl'))render();else paintChrome();remCheck()},()=>{});
+ const remUp=()=>{S.rem={...S.remS,...S.remP};if(S.view==='lembretes'&&!$('#mdl'))render();else paintChrome();remCheck()};S.remS={};S.remP={};
+ db.collection('reminders').onSnapshot(s=>{S.remS=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache)S.ready.rem=true;remUp()},()=>{});
+ // lembretes privados: ficam numa pasta só da pessoa (priv/<e-mail>/rem); as regras do banco não deixam mais ninguém ler
+ db.collection(privCol()).onSnapshot(s=>{S.remP=Object.fromEntries(s.docs.map(d=>['p_'+d.id,{...d.data(),id:'p_'+d.id,doc:d.id,priv:true,who:S.me||'',by:S.me||''}]));remUp()},()=>{});
  setInterval(()=>{remCheck();if(S.me)paintChrome()},20000);
  C.use('assets').then(a=>{S.assets=a;if(S.drawer)drawerLive()});
  C.use('room').then(r=>{if(!r)return;S.room=r;r.presence({here:true}).catch(()=>{});r.onPeers(ch=>{const ids=new Set(),typ={};for(const p of ch.peers){const m=Object.values(S.team).find(x=>x.uid&&x.uid===p.by);if(!m)continue;ids.add(m.id);const tp=p.presence?.typing;if(typeof tp==='string'&&!p.isMe)typ[m.id]=tp}if(S.me)ids.add(S.me);S.online=ids;S.typing=typ;if(!S.booted)return;if(S.view==='chat'){paintChrome();paintHead();paintTyping();paintList()}else render()},()=>{})});

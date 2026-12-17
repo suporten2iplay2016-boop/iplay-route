@@ -32,6 +32,9 @@ service cloud.firestore {
       match /comments/{c} { allow read, write: if tool('tarefas'); }
     }
 
+    // Lembretes privados: cada pessoa só lê e grava a própria pasta (t_priv/<seu e-mail>/rem). Nem administradores veem os dos outros.
+    match /t_priv/{e}/rem/{id} { allow read, write: if tool('tarefas') && e == email(); }
+
     // Central de ajuda: todos os usuários ativos consultam; só administradores editam contatos e guias.
     // Qualquer usuário pode mandar uma pergunta sem resposta (i_questions) para o administrador criar o guia.
     match /i_enel/{id}   { allow read: if allowed(); allow write: if admin(); }
