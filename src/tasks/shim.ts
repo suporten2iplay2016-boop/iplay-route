@@ -7,6 +7,7 @@ import "firebase/compat/auth";
 import "firebase/compat/firestore";
 import { firebaseConfig, emulator } from "../config";
 import { hubNav, TASK_COLS } from "./common";
+import { makePush } from "./push";
 
 registerSW({ immediate: true });
 
@@ -43,5 +44,9 @@ auth.onAuthStateChanged(async u => {
   const user = { id: async () => email, isOwner: async () => !!me.admin, email, name: u.displayName || email };
   (window as any).claude = { use: async (k: string) => (k === "db" ? db : k === "user" ? user : k === "assets" ? assets : null) };
   (window as any).__hubNav = () => hubNav(me, "tarefas");
+  // avisos com o sistema fechado; ao abrir, renova a assinatura deste navegador (sem pedir nada se ainda não foi ligada)
+  const push = makePush(token);
+  (window as any).__push = push;
+  push.enable(false).catch(() => {});
   (window as any).__bootTasks?.();
 });

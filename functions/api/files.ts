@@ -18,7 +18,7 @@ const MAX = 25 * 1024 * 1024;
 const INLINE = /^(image\/(png|jpe?g|gif|webp|avif|bmp)|application\/pdf|video\/(mp4|webm|ogg|quicktime)|audio\/[\w.+-]+|text\/(plain|csv))$/;
 
 /** Confere no Firestore (com o próprio login da pessoa) se ela está liberada e ativa. */
-async function allowedUser(req: Request, env: Env): Promise<string | null> {
+export async function allowedUser(req: Request, env: Env): Promise<string | null> {
   const em = await verifyUser(req, env);
   if (!em || !em.includes("@")) return null;
   const tok = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");

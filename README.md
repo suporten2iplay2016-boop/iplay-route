@@ -65,6 +65,20 @@ A pasta `functions/` também permite publicar pelo Cloudflare Pages (saída `dis
 No Chrome ou Edge, abra o endereço e clique no ícone de instalar na barra de endereço (ou menu > *Instalar iPlay Route*).
 O sistema abre em janela própria e pode ficar ao lado do PlayTasks.
 
+## Avisos com o sistema fechado (Web Push)
+
+Prazos de tarefas e lembretes viram notificação no computador (e no celular com o app instalado) mesmo com o sistema fechado.
+O agendador gratuito da Cloudflare (Cron Trigger, a cada minuto) confere o Firestore e envia pelo padrão Web Push dos navegadores; não há custo.
+
+- Na hora do prazo sempre avisa; antes do prazo, 1 dia, 1 hora e/ou 15 min (cada pessoa escolhe em Tarefas > Configurações > Avisos).
+- Atrasados voltam a avisar de hora em hora (8h às 18h, segunda a sábado). Às 8h chega o resumo do dia.
+- A notificação fica na tela até a pessoa clicar e tem os botões **Concluir** e **Adiar 30 min**.
+- As chaves VAPID são criadas sozinhas e guardadas no KV `FILES`; as assinaturas dos navegadores também ficam lá.
+
+**Passo único do administrador:** o agendador precisa ler o Firestore com uma conta de serviço.
+1. Firebase > ⚙ Configurações do projeto > Contas de serviço > **Gerar nova chave privada** (baixa um arquivo .json).
+2. Cloudflare > Workers e Pages > iplay-route > Settings > Variables and Secrets > **Add**: tipo *Secret*, nome `FIREBASE_SA`, valor = todo o conteúdo do arquivo .json. Salve e apague o arquivo do computador.
+
 ## Uso diário
 - **Rotas**: clique nas localidades (Shift + arrastar seleciona várias), cole a lista de O.S. do IXC ou use as O.S. pendentes; escolha as equipes; gere. Arraste as paradas para mudar a ordem ou passe uma parada para outra equipe. Salve para compartilhar o link e abrir no Google Maps.
 - **Locais**: cadastro pelo clique direito no mapa, edição, arrastar o ponto, regiões, importação CSV (`nome;latitude;longitude`).
