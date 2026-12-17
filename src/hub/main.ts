@@ -30,10 +30,13 @@ const unsubs: (() => void)[] = [];
 const email = () => (user?.email || "").toLowerCase();
 const next = () => { const n = new URLSearchParams(location.search).get("next"); return n && /^\/[a-z]/.test(n) ? n : ""; };
 
+/** Crédito do sistema, no rodapé da tela inicial e do login. */
+const CREDIT = `<footer class="credit">Sistema criado por <b>Roni Braga</b> · Coordenador de Suporte e Atendimento</footer>`;
+
 function show(html: string) { $("#boot").hidden = true; const h = $("#hub"); h.hidden = false; h.innerHTML = html; }
 
 function loginScreen(err = "") {
-  show(`<div class="login"><div class="box"><img src="/img/logo.png" alt="iPlay Telecom"><h2>Sistema iPlay</h2><p>As ferramentas da iPlay Telecom num só lugar.</p>${err ? `<p style="color:var(--bad)">${esc(err)}</p>` : ""}<button class="btn pri" id="gin" style="width:100%">Entrar com Google</button></div></div>`);
+  show(`<div class="login"><div class="box"><img src="/img/logo.png" alt="iPlay Telecom"><h2>Sistema iPlay</h2><p>As ferramentas da iPlay Telecom num só lugar.</p>${err ? `<p style="color:var(--bad)">${esc(err)}</p>` : ""}<button class="btn pri" id="gin" style="width:100%">Entrar com Google</button></div>${CREDIT}</div>`);
   $("#gin").onclick = async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { loginScreen("Não foi possível entrar: " + ((e as Error).message || e)); } };
 }
 
@@ -69,7 +72,7 @@ function home() {
     <div class="hello"><h1>${hi}, ${esc(name)}!</h1><p>Escolha a ferramenta que você quer usar.</p></div>
     <div class="tools">${mine.map(t => `<a class="tool" href="${t.href}" style="--c:${t.color}"><span class="ico">${svg(t.icon, 26)}</span><h3>${t.name}</h3><p>${t.desc}</p><span class="go">Abrir →</span></a>`).join("") || `<p class="mu">Nenhuma ferramenta liberada para você ainda. Fale com o administrador.</p>`}</div>
     ${admin ? adminPanels() : ""}
-  </main>`);
+  </main>${CREDIT}`);
   $("#out").onclick = () => signOut(auth);
   if (admin) bindAdmin();
 }
