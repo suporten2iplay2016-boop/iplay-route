@@ -1,0 +1,121 @@
+/* Sistema iPlay: acabamento visual comum (fundo da marca, brilho, animações de passar o mouse e de clique).
+   Usado pela tela inicial, Rotas e Tarefas. Só CSS leve: some sozinho com "reduzir movimento" do sistema. */
+:root{
+  --fx-org:var(--acc,var(--org,#FF6A00));--fx-mag:var(--hi,var(--mag,#F0288C));--fx-blue:#2F6BFF;--fx-navy:#1F1A6E;
+  --fx-ink:var(--ink,#16143A);--fx-ease:cubic-bezier(.2,.8,.2,1);--fx-spring:cubic-bezier(.3,1.5,.5,1);
+  /* desenho de fundo: sinal de internet (ondas), trajeto com paradas e o "play" da marca */
+  --fx-motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 640' fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke-width='3'%3E%3Cpath d='M470 150a70 70 0 0 1 70 70'/%3E%3Cpath d='M470 110a110 110 0 0 1 110 110'/%3E%3Cpath d='M470 70a150 150 0 0 1 150 150'/%3E%3C/g%3E%3Ccircle cx='470' cy='220' r='10' fill='%23000' stroke='none'/%3E%3Cpath d='M40 600C120 520 90 430 190 410s150 40 210-30 40-120 110-130' stroke-width='4' stroke-dasharray='2 14'/%3E%3Cg fill='%23000' stroke='none'%3E%3Ccircle cx='40' cy='600' r='9'/%3E%3Ccircle cx='190' cy='410' r='9'/%3E%3Ccircle cx='400' cy='380' r='9'/%3E%3C/g%3E%3Cpath d='M250 180l70 40-70 40z' stroke-width='5'/%3E%3C/svg%3E");
+}
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
+
+/* fundo: manchas de cor da marca que se movem devagar + desenho discreto */
+body:before,body:after{content:"";position:fixed;pointer-events:none;z-index:-1}
+body:before{inset:-15%;
+  background:radial-gradient(38% 34% at 82% 12%,color-mix(in srgb,var(--fx-org) 13%,transparent),transparent 70%),
+    radial-gradient(34% 30% at 10% 30%,color-mix(in srgb,var(--fx-blue) 11%,transparent),transparent 70%),
+    radial-gradient(36% 32% at 60% 96%,color-mix(in srgb,var(--fx-mag) 9%,transparent),transparent 70%);
+  animation:fxdrift 26s ease-in-out infinite alternate;will-change:transform}
+body:after{inset:0;background:color-mix(in srgb,var(--fx-ink) 6%,transparent);
+  -webkit-mask:var(--fx-motif) no-repeat right -70px bottom -90px/min(560px,70vw),var(--fx-motif) no-repeat left -260px top -140px/440px;
+  mask:var(--fx-motif) no-repeat right -70px bottom -90px/min(560px,70vw),var(--fx-motif) no-repeat left -260px top -140px/440px}
+@keyframes fxdrift{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(-3%,2%,0) rotate(2deg)}100%{transform:translate3d(2%,-2%,0) rotate(-1.5deg)}}
+
+/* faixa da marca e brilho no topo */
+#hub>header.top,#app>header.top{position:relative}
+#hub>header.top:after,#app>header.top:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#FF5A00,#FF9A00 30%,#F0288C 65%,#2F6BFF);background-size:200% 100%;animation:fxflow 8s linear infinite}
+#hub>header.top:before,#app>header.top:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,#ffffff14 50%,transparent) no-repeat;background-size:40% 100%;background-position:-100% 0;animation:fxsheen 9s ease-in-out infinite;pointer-events:none}
+@keyframes fxflow{to{background-position:-200% 0}}
+@keyframes fxsheen{0%,55%{background-position:-100% 0}100%{background-position:200% 0}}
+
+/* clique: onda que se espalha a partir do dedo/cursor (fx.ts) */
+.fx-rw{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.fx-rip{position:absolute;border-radius:50%;background:currentColor;opacity:.18;transform:scale(0);animation:fxrip .6s var(--fx-ease) forwards;pointer-events:none}
+@keyframes fxrip{to{transform:scale(2.6);opacity:0}}
+
+/* botão principal: reflexo que atravessa ao passar o mouse */
+.btn.pri{position:relative;overflow:hidden;isolation:isolate}
+.btn.pri:after{content:"";position:absolute;inset:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,#ffffff59 50%,transparent);transform:skewX(-18deg);opacity:0;pointer-events:none}
+.btn.pri:not([disabled]):hover:after{animation:fxshine .7s var(--fx-ease)}
+@keyframes fxshine{0%{left:-60%;opacity:1}100%{left:120%;opacity:1}}
+
+/* entrada suave dos elementos */
+@keyframes fxup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fxpop{0%{transform:scale(1)}40%{transform:scale(1.14) rotate(-6deg)}100%{transform:scale(1.08) rotate(-4deg)}}
+
+/* luz que segue o cursor nos cartões (posição definida em fx.ts) */
+.fx-spot:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--c,var(--fx-org)) 13%,transparent),transparent 70%)}
+.fx-spot:hover:after{opacity:1}
+
+/* ---------- Tela inicial (#hub) ---------- */
+#hub .btn{transition:transform .2s var(--fx-ease),box-shadow .25s var(--fx-ease),background .2s,border-color .2s}
+#hub .btn:not([disabled]):hover{transform:translateY(-1px)}
+#hub .btn.pri:not([disabled]):hover{box-shadow:0 8px 20px color-mix(in srgb,var(--fx-org) 38%,transparent)}
+#hub .btn.ghost:hover{background:#ffffff2e;box-shadow:none}
+#hub .btn:active{transform:scale(.96)}
+#hub .hello h1{background:linear-gradient(90deg,var(--ink),#3A2FB0 55%,#FF6A00);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+#hub .hello:after{content:"";display:block;width:56px;height:4px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,#FF5A00,#FF9A00,#F0288C);transform-origin:left;animation:fxbar .7s .15s var(--fx-ease) both}
+@keyframes fxbar{from{transform:scaleX(0)}}
+#hub a.tool{transition:transform .3s var(--fx-spring),box-shadow .3s var(--fx-ease),border-color .3s;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 6%,var(--sf)),var(--sf) 55%)}
+#hub a.tool:before{height:4px;transform-origin:left;transform:scaleX(.3);border-radius:0 4px 4px 0;transition:transform .45s var(--fx-ease)}
+#hub a.tool:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--c) 35%,var(--ln));box-shadow:0 18px 40px color-mix(in srgb,var(--c) 22%,transparent),0 2px 6px #16143a14}
+#hub a.tool:hover:before{transform:scaleX(1)}
+#hub a.tool .ico{transition:transform .35s var(--fx-spring),background .3s,color .3s,box-shadow .3s}
+#hub a.tool:hover .ico{transform:scale(1.08) rotate(-5deg);background:var(--c);color:#fff;box-shadow:0 8px 18px color-mix(in srgb,var(--c) 40%,transparent)}
+#hub a.tool .go{display:inline-flex;align-items:center;gap:4px;transition:transform .3s var(--fx-ease),letter-spacing .3s}
+#hub a.tool:hover .go{transform:translateX(6px)}
+#hub a.tool:active{transform:translateY(-2px) scale(.985)}
+#hub a.tool:focus-visible{outline:3px solid color-mix(in srgb,var(--c) 55%,transparent);outline-offset:3px}
+#hub .tools>a.tool:nth-child(4){animation-delay:.15s}#hub .tools>a.tool:nth-child(5){animation-delay:.2s}#hub .tools>a.tool:nth-child(n+6){animation-delay:.25s}
+#hub .panel{transition:box-shadow .3s var(--fx-ease),border-color .3s}
+#hub .panel:hover{box-shadow:0 2px 4px #16143a0d,0 12px 30px #16143a14}
+#hub .urow{border-radius:12px;transition:background .2s}
+#hub .urow:hover{background:color-mix(in srgb,var(--blue) 4%,transparent)}
+#hub .tgl{transition:transform .2s var(--fx-spring),background .2s,border-color .2s,box-shadow .2s}
+#hub .tgl:hover{transform:translateY(-1px);box-shadow:var(--sh)}
+#hub .av{transition:transform .3s var(--fx-spring)}#hub .urow:hover .av{transform:scale(1.08)}
+#hub input[type=email],#hub input[type=text]{transition:border-color .2s,box-shadow .2s}
+#hub input[type=email]:focus,#hub input[type=text]:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px #2f6bff26}
+#hub .who img{transition:transform .3s var(--fx-spring);box-shadow:0 0 0 2px #ffffff55}#hub .who:hover img{transform:scale(1.1)}
+#hub .login .box{position:relative;isolation:isolate}
+#hub .login .box:before{content:"";position:absolute;inset:-2px;border-radius:24px;z-index:-1;background:conic-gradient(from var(--fx-a,0deg),#FF5A00,#FF9A00,#F0288C,#2F6BFF,#1F1A6E,#FF5A00);animation:fxspin 6s linear infinite}
+#hub .login .box:after{content:"";position:absolute;inset:0;border-radius:22px;z-index:-1;background:var(--sf)}
+#hub .login img{animation:fxfloat 4s ease-in-out infinite}
+@property --fx-a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes fxspin{to{--fx-a:360deg}}
+@keyframes fxfloat{50%{transform:translateY(-5px)}}
+#boot img{animation:fxfloat 1.6s ease-in-out infinite}
+
+/* ---------- Tarefas (barra lateral própria: #app > #side) ---------- */
+.gate{min-height:100vh;min-height:100dvh}
+#app>#side{isolation:isolate}
+#app>#side:before{content:"";position:absolute;inset:auto 0 0 0;height:45%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 22%,transparent),transparent);animation:fxglow 7s ease-in-out infinite alternate}
+@keyframes fxglow{from{opacity:.55;transform:translateY(10px)}to{opacity:1;transform:none}}
+.nav button{position:relative}
+.nav button:before{content:"";position:absolute;left:-14px;top:25%;bottom:25%;width:4px;border-radius:0 4px 4px 0;background:var(--acc);transform:scaleY(0);transition:transform .3s var(--fx-spring)}
+.nav button.on:before{transform:scaleY(1)}
+.nav button .ico{transition:transform .3s var(--fx-spring)}.nav button:hover .ico{transform:scale(1.12) rotate(-6deg)}
+.kpi .ki{transition:transform .35s var(--fx-spring),background .3s,color .3s}
+.kpi:hover .ki{transform:scale(1.1) rotate(-5deg);background:var(--kc);color:#fff}
+.tm .av{transition:transform .3s var(--fx-spring),box-shadow .3s}
+.tm:hover .av{transform:scale(1.08);box-shadow:0 0 0 3px color-mix(in srgb,var(--mc,var(--acc)) 35%,transparent)}
+.tr:not(.th){transition:background-color .2s}
+.tr:not(.th):not(.late):hover{background:color-mix(in srgb,var(--acc) 4%,var(--card))}
+.ck span{transition:transform .25s var(--fx-spring),background .2s,border-color .2s}.ck:hover span{transform:scale(1.12)}
+#app>main .chip{transition:transform .2s var(--fx-spring),box-shadow .2s,background .2s,color .2s,border-color .2s}
+#app>main .chip:not(.on):hover{border-color:color-mix(in srgb,var(--acc-tx,var(--fx-org)) 45%,var(--line,#ddd));box-shadow:0 4px 12px #0000000f}
+#app>main .qa:focus-within{border-color:var(--acc-tx);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent),var(--sh)}
+#app>main .qa{transition:border-color .2s,box-shadow .25s}
+#app>main .search:focus-within{border-color:var(--acc-tx);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent)}
+#app>main .search{transition:border-color .2s,box-shadow .2s,width .3s var(--fx-ease)}
+
+/* barras de rolagem discretas */
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--fx-ink) 22%,transparent) transparent}
+
+@media (prefers-reduced-motion:reduce){
+  body:before,#hub>header.top:before,#hub>header.top:after,#app>header.top:before,#app>header.top:after,.btn.pri:after,#hub .hello:after,#hub .login .box:before,#hub .login img,#boot img,#app>#side:before{animation:none!important}
+  #hub a.tool:hover,#hub a.tool:hover .ico,.kpi:hover .ki,.nav button:hover .ico,.tm:hover .av{transform:none}
+  ::view-transition-old(root),::view-transition-new(root){animation:none}
+}
+@media print{body:before,body:after{display:none}}
