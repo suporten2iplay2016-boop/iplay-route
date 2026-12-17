@@ -18,5 +18,8 @@
   "previews": {
     "vars": { "FIREBASE_PROJECT_ID": "iplay-route" }
   },
+  // agendador gratuito: confere prazos e envia os avisos (Web Push) a cada minuto.
+  // Segredo necessário (Cloudflare > Workers > iplay-route > Settings > Variables and Secrets): FIREBASE_SA = JSON da conta de serviço do Firebase
+  "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true }
 }

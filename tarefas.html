@@ -315,6 +315,9 @@ textarea.inp{min-height:84px;resize:vertical;line-height:1.45}
 @keyframes alin{from{transform:scale(.85);opacity:0}}
 .ahead{background:linear-gradient(135deg,var(--s-late),var(--acc));color:#fff;padding:22px 24px;display:flex;gap:16px;align-items:center}
 .abox.task .ahead{background:linear-gradient(135deg,#1B1464,var(--s-doing))}
+.abox.adue .ahead{background:linear-gradient(135deg,#7A0F22,var(--s-late))}
+.pbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#1B1464,var(--s-doing));color:#fff;border-radius:18px;padding:14px 18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(27,20,100,.25)}.pbar .x{flex:1 1 260px}.pbar b{display:block;font-size:16px}.pbar small{opacity:.9;font-size:13.5px}.pbar .btn{min-height:44px}.pbar.deny{background:linear-gradient(135deg,#7A0F22,var(--s-late))}
+.psteps{margin:4px 0 0;padding-left:20px;color:var(--mute);font-size:13.5px;line-height:1.5}.psteps li{margin:3px 0}.pok{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--s-done)}.plead{display:flex;gap:16px;flex-wrap:wrap}.plead label{display:flex;gap:8px;align-items:center;min-height:40px}
 .ahead .ring{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:none;animation:alring 1.4s ease-in-out infinite}
 @keyframes alring{0%,50%,100%{transform:rotate(0)}10%{transform:rotate(-16deg)}20%{transform:rotate(14deg)}30%{transform:rotate(-9deg)}40%{transform:rotate(5deg)}}
 .ahead b{display:block;font-size:24px;line-height:1.15;font-weight:800}.ahead small{display:block;opacity:.92;font-size:14px;margin-top:4px}
@@ -495,19 +498,20 @@ function beep(){lastCh=0;chime('chat')}
 function sysNotify(title,body,tag,onclick){try{if('Notification' in window&&Notification.permission==='granted'&&(document.hidden||!document.hasFocus())){const n=new Notification(title,{body,tag:tag||undefined,renotify:!!tag,requireInteraction:true,icon:'img/icon.png'});n.onclick=()=>{try{window.focus()}catch{}onclick?.();n.close()}}}catch{}}
 // ---------- avisos destacados: janela que só fecha com "Ciente", som repetido, título piscando ----------
 const AQ=[];let aTimer=null,aNotT=0;
-function alertPush(a){if(AQ.some(x=>x.key===a.key))return;AQ.push(a);alertPaint();chime(a.kind);sysNotify(a.ntitle,a.nbody,a.key,()=>{});aNotT=Date.now()}
-function alertDrop(a,keep){const i=AQ.indexOf(a);if(i<0)return;AQ.splice(i,1);if(a.kind==='rem'&&!keep){remSeen.add(a.rk);store.set('remSeen',JSON.stringify([...remSeen].slice(-300)))}}
+function alertPush(a){if(AQ.some(x=>x.key===a.key))return;AQ.push(a);alertPaint();chime(a.kind);sysNotify(a.ntitle,a.nbody,a.ntag||a.key,()=>{});aNotT=Date.now()}
+function alertDrop(a,keep){const i=AQ.indexOf(a);if(i<0)return;AQ.splice(i,1);if(a.kind==='rem'&&!keep){remSeen.add(a.rk);store.set('remSeen',JSON.stringify([...remSeen].slice(-300)))}if(a.kind==='due'&&!keep){tSeen.add(a.key);store.set('tSeen',JSON.stringify([...tSeen].slice(-400)))}}
 function alertPaint(){let L=$('#alerta');if(!AQ.length){L?.remove();clearInterval(aTimer);aTimer=null;paintAbar();return}
  if(!L){L=document.createElement('div');L.id='alerta';L.setAttribute('role','alertdialog');L.setAttribute('aria-modal','true');L.setAttribute('aria-label','Aviso');document.body.appendChild(L);L.addEventListener('click',alertClick)}
- const n=AQ.length,k=AQ.every(a=>a.kind==='task')?'task':'rem';const head=n>1?`${n} avisos para você`:AQ[0].kind==='task'?'Nova tarefa para você':'Lembrete agora';
- L.innerHTML=`<div class="abox ${k}"><div class="ahead"><span class="ring">${ic(k==='task'?'tasks':'alarm',32)}</span><span><b>${head}</b><small>Este aviso só fecha quando você confirmar.</small></span></div><div class="abody">${AQ.map(a=>`<div class="ait"><div class="x"><b>${esc(a.title)}</b>${a.lines.filter(Boolean).map(l=>`<small>${esc(l)}</small>`).join('')}</div>${a.btn?`<button class="btn sm" data-aact="${esc(a.key)}">${ic(a.btn[1],16)}${esc(a.btn[0])}</button>`:''}</div>`).join('')}</div><div class="aact"><button class="btn" data-aopen="${k==='task'?'tasks':'lembretes'}">${k==='task'?'Ver tarefas':'Ver lembretes'}</button><button class="btn pri" data-aok>${ic('check',18)}${n>1?'Ciente de todos':'Ciente'}</button></div></div>`;
+ const n=AQ.length,k=AQ.every(a=>a.kind==='task')?'task':AQ.every(a=>a.kind==='due')?'due':'rem';const head=n>1?`${n} avisos para você`:AQ[0].kind==='task'?'Nova tarefa para você':AQ[0].kind==='due'?(AQ[0].late?'Tarefa atrasada':'Prazo de tarefa'):'Lembrete agora';
+ L.innerHTML=`<div class="abox ${k==='due'?'adue':k}"><div class="ahead"><span class="ring">${ic(k==='rem'?'alarm':'tasks',32)}</span><span><b>${head}</b><small>Este aviso só fecha quando você confirmar.</small></span></div><div class="abody">${AQ.map(a=>`<div class="ait"><div class="x"><b>${esc(a.title)}</b>${a.lines.filter(Boolean).map(l=>`<small>${esc(l)}</small>`).join('')}</div>${a.btn2?`<button class="btn sm" data-aact2="${esc(a.key)}">${ic(a.btn2[1],16)}${esc(a.btn2[0])}</button>`:''}${a.btn?`<button class="btn sm" data-aact="${esc(a.key)}">${ic(a.btn[1],16)}${esc(a.btn[0])}</button>`:''}</div>`).join('')}</div><div class="aact"><button class="btn" data-aopen="${k==='rem'?'lembretes':'tasks'}">${k==='rem'?'Ver lembretes':'Ver tarefas'}</button><button class="btn pri" data-aok>${ic('check',18)}${n>1?'Ciente de todos':'Ciente'}</button></div></div>`;
  setTimeout(()=>L.querySelector('[data-aok]')?.focus(),30);paintAbar();
  if(!aTimer)aTimer=setInterval(()=>{if(!AQ.length)return;lastCh=0;chime('rem');if(Date.now()-aNotT>120000){aNotT=Date.now();sysNotify(AQ.length>1?`${AQ.length} avisos aguardando`:'Aviso aguardando',AQ.map(a=>a.title).join(' · ').slice(0,180),'pend')}},20000)}
 function alertClick(e){e.stopPropagation();const b=e.target.closest('button');if(!b)return;
  if(b.hasAttribute('data-aok')){for(const a of [...AQ])alertDrop(a);alertPaint();return}
  if(b.dataset.aopen){const v=b.dataset.aopen;for(const a of [...AQ])alertDrop(a);alertPaint();mclose();if(S.drawer&&!S.dirty)closeDrawer();go(v);return}
+ if(b.dataset.aact2){const a=AQ.find(x=>x.key===b.dataset.aact2);if(!a)return;alertDrop(a);alertPaint();mclose();openTask(a.id);return}
  const a=AQ.find(x=>x.key===b.dataset.aact);if(!a)return;alertDrop(a);alertPaint();
- if(a.kind==='rem')remToggle(a.id);else if(a.kind==='task'){mclose();openTask(a.id)}}
+ if(a.kind==='rem')remToggle(a.id);else if(a.kind==='due')setStatus(a.id,'done');else if(a.kind==='task'){mclose();openTask(a.id)}}
 function paintAbar(){if(!S.me||!S.booted)return;const n=AQ.length?0:remDue().length;let b=$('#abar');document.body.classList.toggle('hasabar',!!n&&S.view!=='lembretes');if(!n||S.view==='lembretes'){b?.remove();return}
  if(!b){b=document.createElement('button');b.id='abar';b.type='button';b.onclick=()=>go('lembretes');document.body.appendChild(b)}
  b.innerHTML=`${ic('alarm',20)}<span>${n>1?n+' lembretes vencidos':'1 lembrete vencido'} sem concluir</span><u>Ver agora</u>`}
@@ -524,7 +528,7 @@ function favicon(n){const k=String(n);if(k===favLast)return;favLast=k;try{const 
  if(n){x.fillStyle='#DC2E48';x.beginPath();x.arc(45,19,19,0,7);x.fill();x.fillStyle='#fff';x.font='bold 24px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(n>9?'9+':k,45,20)}
  let l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}l.href=c.toDataURL()}catch{}}
 setInterval(()=>{if(!S.me||!S.booted)return;const un=unreadTotal(),rd=remDue().length;const want=AQ.length||(document.hidden&&un);blinkOn=want?!blinkOn:false;const base=(un?`(${un}) `:'')+'iPlay Tasks';
- try{document.title=blinkOn?(AQ.length?(AQ[0].kind==='task'?'🔔 NOVA TAREFA!':'🔔 LEMBRETE!'):`💬 ${un} nova${un>1?'s':''} mensage${un>1?'ns':'m'}!`):base}catch{}favicon(AQ.length+un+rd)},1000);
+ try{document.title=blinkOn?(AQ.length?(AQ[0].kind==='task'?'🔔 NOVA TAREFA!':AQ[0].kind==='due'?'⏰ PRAZO!':'🔔 LEMBRETE!'):`💬 ${un} nova${un>1?'s':''} mensage${un>1?'ns':'m'}!`):base}catch{}favicon(AQ.length+un+rd)},1000);
 
 // ---------- escrita: tarefas ----------
 const qmap={};
@@ -590,7 +594,7 @@ function vTasks(){const all=visible();const open=all.filter(t=>t.status!=='done'
  const team=active().map(m=>{const ts=all.filter(t=>asg(t).includes(m.id));const d=ts.filter(t=>t.status==='done').length;return `<button class="tm ${f.mem===m.id?'on':''}" data-mem="${esc(m.id)}" style="--mc:${esc(m.color||'var(--acc)')}">${av(m.id,46)}<div class="i"><b>${esc(m.name)}${m.role==='admin'?'<span class="tag">Líder</span>':''}</b><small>${ts.length-d} pendente${ts.length-d===1?'':'s'} · ${d} feita${d===1?'':'s'}</small><div class="prog"><i style="width:${ts.length?d/ts.length*100:0}%"></i></div></div></button>`}).join('');
  const chips=[['all','Todas'],['mine','Minhas'],['today','Hoje'],['late',`Atrasadas (${late})`],['done','Concluídas']];
  const whoOpts=(isAdmin()?active():[me()]).map(m=>`<option value="${esc(m.id)}" ${m.id===S.me?'selected':''}>${esc(m.name)}</option>`).join('')+'<option value="__team">Coletiva (equipe)</option>';
- return `<div class="kpis">${k.map(([key,l,v,c])=>`<button class="kpi ${(f.chip===key)||(key==='open'&&f.chip==='all')?'on':''}" style="--kc:${c}" data-chip="${key==='open'?'all':key}"><span class="ki">${ic({open:'tasks',doing:'rep',late:'warn',done:'check'}[key],20)}</span><span class="kt"><span>${l}</span><b>${v}</b></span></button>`).join('')}</div>
+ return pushBar()+`<div class="kpis">${k.map(([key,l,v,c])=>`<button class="kpi ${(f.chip===key)||(key==='open'&&f.chip==='all')?'on':''}" style="--kc:${c}" data-chip="${key==='open'?'all':key}"><span class="ki">${ic({open:'tasks',doing:'rep',late:'warn',done:'check'}[key],20)}</span><span class="kt"><span>${l}</span><b>${v}</b></span></button>`).join('')}</div>
  <h2 class="sec">Equipe</h2><div class="team">${team}</div>
  <div class="chips">${chips.map(([key,l])=>`<button class="chip ${f.chip===key?'on':''}" data-chip="${key}">${l}</button>`).join('')}<span class="gap"></span><label class="search">${ic('search',16)}<input id="fq" type="search" placeholder="Buscar" value="${esc(f.q)}" aria-label="Buscar tarefa"></label><span class="seg2"><button class="${S.mode==='list'?'on':''}" data-mode="list">${ic('list',16)}Lista</button><button class="${S.mode==='board'?'on':''}" data-mode="board">${ic('board',16)}Quadro</button></span></div>
  <div class="qa"><input id="qa-t" placeholder="Digite uma tarefa e pressione Enter…" aria-label="Nova tarefa rápida" maxlength="160"><select class="sel" id="qa-who" aria-label="Responsável">${whoOpts}</select><select class="sel" id="qa-due" aria-label="Prazo"><option value="">Sem prazo</option>${DUE.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}<option value="custom">Escolher data e hora…</option></select><input class="sel qa-dt" type="datetime-local" id="qa-dt" aria-label="Data e hora do prazo" hidden><button class="btn" data-act="qa">Adicionar</button></div>
@@ -713,12 +717,34 @@ function vPanel(){const tabs=`<div class="chips"><button class="chip ${S.ptab===
 // ---------- configurações ----------
 function vConfig(){const all=Object.values(S.team).sort((a,b)=>(a.active===false)-(b.active===false)||(a.order??99)-(b.order??99));const np='Notification' in window?Notification.permission:'unsupported';
  return `<div class="grid2"><div class="panel"><h3>Paleta de cores</h3><div class="pals">${Object.entries(PALETTES).map(([k,p])=>`<button class="pal ${S.pal===k?'on':''}" data-pal="${k}">${sw4(p)}${esc(p.name)}${S.pal===k?ic('check'):''}</button>`).join('')}</div><p class="note">A paleta vale para este navegador. As cores ficam no início do código, no bloco PALETAS, para ajustes rápidos.</p></div>
- <div class="panel"><h3>Avisos</h3><div style="display:flex;flex-direction:column;gap:10px"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="snd" ${S.sound?'checked':''} style="width:20px;height:20px"> Som ao receber tarefa ou lembrete</label>
- <button class="btn" data-act="testalert" style="align-self:flex-start">${ic('bell')}Testar aviso agora</button>
- <div class="note" style="margin:0">Lembretes e tarefas novas abrem uma janela no meio da tela que só fecha com <b>Ciente</b>, e o som repete a cada 20 segundos até alguém confirmar. Tudo isso funciona enquanto o Sistema iPlay estiver aberto (aba do navegador ou aplicativo instalado, pode ficar minimizado). Com tudo fechado não há aviso; ao abrir, o que ficou pendente aparece na hora.</div>
- ${np==='granted'?'<div class="note" style="margin:0">Notificações do navegador ativadas.</div>':np==='unsupported'?'<div class="note" style="margin:0">Este navegador não permite notificações para esta página. Os avisos aparecem dentro do sistema.</div>':`<button class="btn" data-act="notif">${ic('bell')}Ativar notificações do navegador</button><div class="note" style="margin:0">Se o navegador bloquear, os avisos continuam aparecendo dentro do sistema.</div>`}</div></div></div>
+ <div class="panel"><h3>Avisos</h3><div style="display:flex;flex-direction:column;gap:12px">${pushBox()}
+ <div><b style="font-size:14px">Avisar antes do prazo</b><div class="plead">${[[1440,'1 dia antes'],[60,'1 hora antes'],[15,'15 minutos antes']].map(([v,l])=>`<label><input type="checkbox" data-plead="${v}" ${pLeads().includes(v)?'checked':''} style="width:20px;height:20px"> ${l}</label>`).join('')}</div>
+ <div class="note" style="margin:0">Na hora do prazo o aviso sempre chega. Tarefa atrasada volta a avisar de hora em hora (8h às 18h) até ser concluída. Às 8h chega o resumo do dia.</div></div>
+ <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="snd" ${S.sound?'checked':''} style="width:20px;height:20px"> Som ao receber tarefa ou lembrete (com o sistema aberto)</label>
+ <button class="btn" data-act="testalert" style="align-self:flex-start">${ic('bell')}Testar janela de aviso</button>
+ <div class="note" style="margin:0">Com o sistema aberto, prazos, lembretes e tarefas novas abrem uma janela no meio da tela que só fecha com <b>Ciente</b>, e o som repete a cada 20 segundos.</div>
+ <details><summary style="cursor:pointer;font-weight:700">Como deixar os avisos impossíveis de não ver no Windows</summary><ol class="psteps">
+ <li>Instale o Sistema iPlay como aplicativo: no Chrome ou Edge, clique no ícone de instalar no fim da barra de endereço (ou menu ⋮ &gt; Instalar).</li>
+ <li>Faça o app abrir junto com o Windows: Chrome em <b>chrome://apps</b> (Edge em <b>edge://apps</b>), botão direito no Sistema iPlay &gt; <b>Iniciar o app ao fazer login</b>.</li>
+ <li>Windows: Configurações &gt; Sistema &gt; Notificações. Deixe ligado para o Chrome/Edge e o Sistema iPlay, com faixas de notificação e som.</li>
+ <li>Desligue o <b>Não perturbe</b> (Windows 11) ou o <b>Assistente de foco</b> (Windows 10), ou coloque o Chrome/Edge na lista de prioridade.</li>
+ <li>O navegador precisa estar rodando (pode estar minimizado). No Edge, ligue em Configurações &gt; Sistema: <b>Aumento de inicialização</b> e <b>Continuar executando em segundo plano</b>. No Chrome, em Configurações &gt; Sistema: <b>Continuar executando apps em segundo plano</b>.</li></ol></details>
+ </div></div></div>
  ${isAdmin()?`<div class="panel" style="margin-top:14px"><h3 style="display:flex;justify-content:space-between;align-items:center">Usuários<button class="btn sm pri" data-addmem>${ic('plus',16)}Adicionar</button></h3><div class="ulist">${all.map(m=>`<div class="urow" style="${m.active===false?'opacity:.55':''}">${av(m.id,46)}<div><b>${esc(m.name)}</b><small>${esc(m.cargo||'Suporte interno')} · ${m.uid?(S.online.has(m.id)?'online agora':'acesso vinculado'):'aguardando primeiro acesso'}</small></div><span class="badge">${m.active===false?'Inativo':m.role==='admin'?'Líder':'Colaborador'}</span><button class="btn sm" data-editmem="${esc(m.id)}">Editar</button></div>`).join('')}</div>
  <p class="note">Para alguém entrar, libere o e-mail Google da pessoa na tela inicial do Sistema iPlay (Usuários). No primeiro acesso a pessoa escolhe o próprio perfil.</p></div>`:''}`}
+
+// ---------- avisos com o sistema fechado (Web Push) ----------
+function pushRefresh(){const P=window.__push;if(!P)return;P.state().then(st=>{const sv=P.server();if(st!==S.pushSt||sv!==S.pushSv){S.pushSt=st;S.pushSv=sv;if(S.view==='config'||S.view==='tasks')paint()}}).catch(()=>{})}
+function pushBox(){const st=S.pushSt||'off';
+ if(st==='unsupported')return '<div class="note" style="margin:0">Este navegador não recebe avisos com o sistema fechado. Use o Google Chrome ou o Microsoft Edge no computador.</div>';
+ if(st==='denied')return `<div class="note" style="margin:0;color:var(--late-tx)"><b>As notificações estão bloqueadas neste navegador.</b> Clique no cadeado à esquerda do endereço &gt; Notificações &gt; Permitir, e recarregue a página.</div>`;
+ if(st==='on')return `<div class="pok">${ic('check',20)} Avisos ligados neste computador. Chegam mesmo com o sistema fechado.</div>${S.pushSv===false?`<div class="note" style="margin:0;color:var(--late-tx)">${isAdmin()?'Falta um passo do líder na Cloudflare (segredo FIREBASE_SA) para os prazos chegarem com o sistema fechado. O teste já funciona.':'O líder ainda está terminando a configuração do servidor de avisos. O teste já funciona.'}</div>`:''}<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="pushtest">${ic('bell')}Enviar notificação de teste</button><button class="btn" data-act="pushoff">Desligar neste computador</button></div>`;
+ return `<button class="btn pri" data-act="pushon" style="align-self:flex-start;min-height:52px;font-size:16px">${ic('bell')}Ligar avisos neste computador</button><div class="note" style="margin:0">O navegador vai perguntar se pode mostrar notificações: clique em <b>Permitir</b>. Depois disso, prazos e lembretes aparecem no canto da tela e ficam lá até você clicar, mesmo com o sistema fechado.</div>`}
+async function pushOn(){const P=window.__push;if(!P){toast('Recarregue a página e tente de novo.',true);return}try{const st=await P.enable(true);S.pushSt=st;S.pushSv=P.server();paint();
+ if(st==='on'){toast('Avisos ligados neste computador.');P.test().catch(()=>{})}else if(st==='denied')toast('O navegador bloqueou as notificações. Veja como liberar em Configurações > Avisos.',true)}catch(e){toast('Não foi possível ligar os avisos agora. Tente de novo.',true)}}
+function pushBar(){const st=S.pushSt;if(!st||st==='on'||st==='unsupported'||store.get('pbarOff')===dkey(new Date()))return '';
+ return st==='denied'?`<div class="pbar deny" role="alert">${ic('bell',26)}<span class="x"><b>Notificações bloqueadas neste navegador</b><small>Sem elas você pode perder prazos e lembretes. Clique no cadeado ao lado do endereço &gt; Notificações &gt; Permitir.</small></span><button class="btn sm" data-act="pbaroff">Hoje não</button></div>`
+ :`<div class="pbar" role="alert">${ic('bell',26)}<span class="x"><b>Ligue os avisos neste computador</b><small>Prazos e lembretes aparecem na tela mesmo com o sistema fechado.</small></span><button class="btn pri" data-act="pushon">Ligar agora</button><button class="btn sm" data-act="pbaroff" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Hoje não</button></div>`}
 
 // ---------- lembretes (compartilhados com a equipe, ou privados de quem criou) ----------
 const RREC={none:'Não repete',daily:'Todo dia',weekdays:'Dias úteis',weekly:'Toda semana',monthly:'Todo mês'};
@@ -731,12 +757,31 @@ const remWho=r=>r.priv?'Só você (privado)':!r.who||r.who==='team'?'Toda a equi
 const privCol=()=>'priv/'+S.uid+'/rem';
 const remPath=r=>r.priv?privCol()+'/'+r.doc:'reminders/'+r.id;
 const remSub=r=>[r.client,r.phone].filter(Boolean).map(String).join(' · ');
+// when = dia + hora do lembrete num campo só; o servidor de avisos procura por ele
+const whenFix=new Set();
+function remWhen(){for(const r of Object.values(S.rem)){if(r.done||!r.date)continue;const w=r.date+'T'+(r.time||'08:00');if(r.when===w||whenFix.has(r.id+w))continue;whenFix.add(r.id+w);S.db.doc(remPath(r)).update({when:w}).catch(()=>{})}}
 let remSeen;try{remSeen=new Set(JSON.parse(store.get('remSeen')||'[]'))}catch{remSeen=new Set()}
 function remCheck(){if(!S.me||!S.booted||!S.ready.rem)return;const due=remDue();
  for(const a of [...AQ])if(a.kind==='rem'&&!due.some(r=>remKey(r)===a.rk)){alertDrop(a,true);alertPaint()}
  const fresh=due.filter(r=>!remSeen.has(remKey(r))&&!(r.by===S.me&&(r.at||0)>=+remAt(r)));
- for(const r of fresh)alertPush({kind:'rem',key:'r:'+remKey(r),rk:remKey(r),id:r.id,title:r.title,lines:[remSub(r),`${dayLabel(remAt(r))}${r.time?' '+r.time:''} · para ${remWho(r)} · criado por ${first(r.by)}`],btn:['Concluir','check'],ntitle:'⏰ Lembrete',nbody:r.title});
+ for(const r of fresh)alertPush({kind:'rem',key:'r:'+remKey(r),rk:remKey(r),id:r.id,title:r.title,lines:[remSub(r),`${dayLabel(remAt(r))}${r.time?' '+r.time:''} · para ${remWho(r)} · criado por ${first(r.by)}`],btn:['Concluir','check'],ntag:'r:'+(r.doc||r.id),ntitle:'⏰ Lembrete',nbody:r.title});
  paintAbar()}
+let tSeen;try{tSeen=new Set(JSON.parse(store.get('tSeen')||'[]'))}catch{tSeen=new Set()}
+const pLeads=()=>{try{return window.__push?window.__push.leads():[60,15]}catch{return [60,15]}};
+const fmtLeft=ms=>ms<3600000?`${Math.max(1,Math.ceil(ms/60000))} min`:ms<86400000?`${Math.round(ms/3600000)} h`:`${Math.round(ms/86400000)} dia${ms>=129600000?'s':''}`;
+function taskCheck(){if(!S.me||!S.booted||!S.tasks)return;const now=Date.now(),H=new Date().getHours();
+ const mine=Object.values(S.tasks).filter(t=>t.status!=='done'&&t.due&&asg(t).includes(S.me));
+ for(const a of [...AQ])if(a.kind==='due'&&!mine.some(t=>t.id===a.id&&t.due===a.due)){alertDrop(a,true);alertPaint()}
+ const L=[...pLeads()].sort((a,b)=>a-b);
+ for(const t of mine){const d=parseL(t.due);if(!d)continue;const diff=d-now;let st;
+  if(diff>0){const l=L.find(x=>diff<=x*60000);if(l==null)continue;st='L'+l}
+  else if(diff>-3600000)st='now';
+  else{if(H<8||H>=19)continue;st='late'+Math.floor(-diff/3600000)}
+  const key='d:'+t.id+'@'+t.due+':'+st;if(tSeen.has(key)||AQ.some(a=>a.key===key))continue;
+  for(const a of [...AQ])if(a.kind==='due'&&a.id===t.id)alertDrop(a,true);
+  const when=`${dayLabel(d)} ${hm(d)}`,late=diff<=-3600000;
+  const head=diff>0?`Prazo em ${fmtLeft(diff)} (${when})`:late?`Atrasada desde ${when}`:`O prazo é agora (${hm(d)})`;
+  alertPush({kind:'due',key,id:t.id,due:t.due,late,title:t.title,lines:[head,(PR[t.priority]?.l?'Prioridade '+PR[t.priority].l:'')+(t.scope==='team'?' · Coletiva':'')],btn:['Concluir','check'],btn2:['Abrir','tasks'],ntag:'t:'+t.id,ntitle:diff>0?'⏰ Prazo chegando':late?'🔴 Tarefa atrasada':'🔴 Prazo agora',nbody:t.title+' · '+head})}}
 // repetição: o lembrete acontece neste dia?
 function occurs(r,day){const base=parseL(r.date);if(!base)return false;const b=sod(base),d=sod(day);if(+d===+b)return true;if(r.done||!r.recur||r.recur==='none'||d<b)return false;
  if(r.recur==='daily')return true;if(r.recur==='weekdays')return d.getDay()>0&&d.getDay()<6;if(r.recur==='weekly')return d.getDay()===b.getDay();if(r.recur==='monthly')return d.getDate()===b.getDate();return false}
@@ -781,7 +826,7 @@ function remForm(id){const r=id?S.rem[id]:null;if(id&&!r)return;const sel=S.rm?.
  if(r)q('#r-del').onclick=()=>{mclose();remDel(r.id)};
  q('#r-ok').onclick=async()=>{const title=q('#r-t').value.trim(),date=q('#r-d').value,time=q('#r-h').value;
   if(!title){toast('Escreva o lembrete.',true);return}if(!/^\d{4}-\d\d-\d\d$/.test(date)){toast('Escolha o dia.',true);return}
-  const who=q('#r-w').value,recur=q('#r-r').value;const d={title:title.slice(0,160),client:q('#r-c').value.trim().slice(0,80),phone:q('#r-p').value.trim().slice(0,30),date,time:/^\d\d:\d\d$/.test(time)?time:'',who:who==='team'||S.team[who]?who:'team',recur:RREC[recur]?recur:'none',note:q('#r-n').value.trim().slice(0,300)};
+  const who=q('#r-w').value,recur=q('#r-r').value;const d={title:title.slice(0,160),client:q('#r-c').value.trim().slice(0,80),phone:q('#r-p').value.trim().slice(0,30),date,time:/^\d\d:\d\d$/.test(time)?time:'',who:who==='team'||S.team[who]?who:'team',recur:RREC[recur]?recur:'none',note:q('#r-n').value.trim().slice(0,300)};d.when=d.date+'T'+(d.time||'08:00');
   const priv=q('#r-priv').checked;if(priv)d.who=S.me||'team';
   // privado não entra no histórico da equipe (o histórico é visível para todos)
   q('#r-ok').disabled=true;try{if(r&&!!r.priv===priv){await S.db.doc(remPath(r)).update({...d,updatedAt:Date.now(),updatedBy:S.me});if(!priv)log('remedit',{title:d.title},'')}
@@ -789,7 +834,7 @@ function remForm(id){const r=id?S.rem[id]:null;if(id&&!r)return;const sel=S.rm?.
     if(r){await S.db.doc(remPath(r)).delete();if(!r.priv)log('remdel',{title:r.title},'virou privado')}else if(!priv)log('rem',{title:d.title},`para ${dayLabel(parseL(date))}${d.time?' '+d.time:''}`)}
    S.rm={...(S.rm||{}),y:+date.slice(0,4),m:+date.slice(5,7)-1,sel:date};mclose();toast(r?'Lembrete atualizado.':priv?'Lembrete privado criado. Só você vê.':'Lembrete criado para a equipe.');if(S.view==='lembretes')paint()}catch(e){fail(e);q('#r-ok').disabled=false}}}
 async function remToggle(id){const r=S.rem[id];if(!r)return;
- if(!r.done&&r.recur&&r.recur!=='none'){const nd=nextDate(r);try{await S.db.doc(remPath(r)).update({date:nd,lastDoneBy:S.me,lastDoneAt:Date.now()});if(!r.priv)log('remdone',{title:r.title},`próximo: ${dayLabel(parseL(nd))}`);toast('Feito. Próximo aviso: '+dayLabel(parseL(nd))+'.')}catch(e){fail(e)}return}
+ if(!r.done&&r.recur&&r.recur!=='none'){const nd=nextDate(r);try{await S.db.doc(remPath(r)).update({date:nd,when:nd+'T'+(r.time||'08:00'),lastDoneBy:S.me,lastDoneAt:Date.now()});if(!r.priv)log('remdone',{title:r.title},`próximo: ${dayLabel(parseL(nd))}`);toast('Feito. Próximo aviso: '+dayLabel(parseL(nd))+'.')}catch(e){fail(e)}return}
  const done=!r.done;try{await S.db.doc(remPath(r)).update(done?{done:true,doneBy:S.me,doneAt:Date.now()}:{done:false,doneBy:null,doneAt:null});if(done&&!r.priv)log('remdone',{title:r.title},'')}catch(e){fail(e)}}
 function remDel(id){const r=S.rem[id];if(!r)return;confirmBox('Excluir lembrete?',r.priv?`“${r.title}” será apagado.`:`“${r.title}” some para toda a equipe.`,'Excluir',async()=>{try{await S.db.doc(remPath(r)).delete();if(!r.priv)log('remdel',{title:r.title},'')}catch(e){fail(e)}})}
 const EMO='😀 😂 😊 😍 😎 🤔 😅 😢 😡 😴 👍 👎 👏 🙏 💪 👀 🙌 🤝 👋 ✅ ❌ ⚠️ 🔥 🎉 ❤️ 💡 📌 📞 📅 ⏰ 🚀 ☕'.split(' ');
@@ -960,6 +1005,10 @@ document.addEventListener('click',async e=>{const T=e.target;const a=s=>T.closes
   if(act==='unedit'){S.edit=null;const ta=$('#cin');if(ta){ta.value='';autoGrow(ta)}paintLinked()}
   if(act==='tochat'){const t=S.tasks[S.drawer];if(t){closeDrawer();go('chat');openChan('geral');S.link=t.id;paintLinked()}}
   if(act==='testalert'){unlockAudio();alertPush({kind:'rem',key:'test:'+Date.now(),rk:'test',id:null,title:'Teste de aviso',lines:['É assim que um lembrete aparece na hora marcada.'],btn:null,ntitle:'⏰ Teste de aviso',nbody:'É assim que um lembrete aparece.'})}
+  if(act==='pushon')pushOn();
+  if(act==='pushoff'){const P=window.__push;if(P){S.pushSt=await P.disable();paint();toast('Avisos desligados neste computador.')}}
+  if(act==='pushtest'){const P=window.__push;if(P){el.disabled=true;try{const r=await P.test();toast(r.sent?'Notificação de teste enviada. Ela aparece no canto da tela em alguns segundos.':'Nenhum aparelho recebeu. Desligue e ligue os avisos de novo.',!r.sent)}catch{toast('Não foi possível enviar o teste agora.',true)}el.disabled=false}}
+  if(act==='pbaroff'){store.set('pbarOff',dkey(new Date()));paint()}
   if(act==='notif'){try{Notification.requestPermission().then(()=>paint()).catch(()=>toast('O navegador não permitiu notificações aqui.',true))}catch{toast('O navegador não permitiu notificações aqui.',true)}}
   if(act==='del'){const t=S.tasks[S.drawer];if(t)confirmBox('Excluir tarefa?',`“${t.title}” será removida para todos. O registro fica no histórico.`,'Excluir',async()=>{try{await S.db.doc('tasks/'+t.id).delete();log('delete',t,'');closeDrawer();toast('Tarefa excluída.')}catch(e){fail(e)}})}
   if(act==='comment'){const ta=$('#f-cm');const txt=ta.value.trim();const t=S.tasks[S.drawer];if(!txt||!t)return;el.disabled=true;try{await S.db.doc('tasks/'+t.id).collection('comments').add({by:S.me,at:Date.now(),text:txt.slice(0,4000)});ta.value='';log('comment',t,txt.slice(0,80));upd(t.id,{lastComment:{by:S.me,at:Date.now()},updatedAt:Date.now(),updatedBy:S.me}).catch(()=>{})}catch(e){fail(e)}el.disabled=false}
@@ -970,6 +1019,7 @@ document.addEventListener('click',async e=>{const T=e.target;const a=s=>T.closes
  if(!a('#side')&&!a('.burger'))$('#side')?.classList.remove('open')});
 document.addEventListener('change',async e=>{const T=e.target;
  if(T.id==='qa-due'){const x=$('#qa-dt');x.hidden=T.value!=='custom';if(!x.hidden){if(!x.value)x.value=dueOpt('tomorrow');x.focus();try{x.showPicker()}catch{}}}
+ else if(T.dataset?.plead){const l=[...document.querySelectorAll('[data-plead]')].filter(x=>x.checked).map(x=>+x.dataset.plead);const P=window.__push;if(P)P.setLeads(l).then(()=>toast('Antecedência dos avisos salva.')).catch(()=>toast('Salvo neste computador. Não foi possível avisar o servidor agora.',true))}
  else if(T.id==='snd'){S.sound=T.checked;store.set('sound',T.checked?'1':'0');if(T.checked)beep()}
  else if(/^pf-/.test(T.id)){S.pf[T.id.slice(3)]=T.value;paint()}
  else if(T.id==='c-file'){const f=T.files[0];T.value='';sendFile(f)}
@@ -1006,13 +1056,13 @@ async function boot(){const C=window.claude;if(!C||!C.use){S.err='nodb';gate();r
  let tReady=false;db.collection('tasks').onSnapshot(s=>{const prev=S.tasks||{};S.tasks=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
   if(tReady&&S.me)for(const c of s.docChanges()){if(c.type==='removed')continue;const t=S.tasks[c.doc.id];if(!t||!asg(t).includes(S.me)||t.status==='done')continue;const by=c.type==='added'?t.createdBy:t.updatedBy;if(!by||by===S.me)continue;if(c.type==='modified'&&(!prev[t.id]||asg(prev[t.id]).includes(S.me)))continue;
    alertPush({kind:'task',key:'t:'+t.id,id:t.id,title:t.title,lines:[`${first(by)} atribuiu a você`+(t.due?` · prazo ${dayLabel(parseL(t.due))}${t.due.length>10?' '+t.due.slice(11,16):''}`:'')],btn:['Abrir','tasks'],ntitle:'📋 Nova tarefa para você',nbody:t.title})}
-  if(!s.metadata.fromCache)tReady=true;if(S.view==='chat'&&S.booted){paintChrome();paintMsgs()}else render()},()=>{});
+  if(!s.metadata.fromCache){tReady=true;setTimeout(taskCheck,800)}if(S.view==='chat'&&S.booted){paintChrome();paintMsgs()}else render()},()=>{});
  db.collection('log').orderBy('at','desc').limit(400).onSnapshot(s=>{S.log=s.docs.map(d=>({id:d.id,...d.data()}));if(S.view==='panel'||S.drawer)render()},()=>{});
- const remUp=()=>{S.rem={...S.remS,...S.remP};if(S.view==='lembretes'&&!$('#mdl'))render();else paintChrome();remCheck()};S.remS={};S.remP={};
+ const remUp=()=>{S.rem={...S.remS,...S.remP};remWhen();if(S.view==='lembretes'&&!$('#mdl'))render();else paintChrome();remCheck()};S.remS={};S.remP={};
  db.collection('reminders').onSnapshot(s=>{S.remS=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache)S.ready.rem=true;remUp()},()=>{});
  // lembretes privados: ficam numa pasta só da pessoa (priv/<e-mail>/rem); as regras do banco não deixam mais ninguém ler
  db.collection(privCol()).onSnapshot(s=>{S.remP=Object.fromEntries(s.docs.map(d=>['p_'+d.id,{...d.data(),id:'p_'+d.id,doc:d.id,priv:true,who:S.me||'',by:S.me||''}]));remUp()},()=>{});
- setInterval(()=>{remCheck();if(S.me)paintChrome()},20000);
+ setInterval(()=>{remCheck();taskCheck();pushRefresh();if(S.me)paintChrome()},20000);setTimeout(pushRefresh,1500);
  C.use('assets').then(a=>{S.assets=a;if(S.drawer)drawerLive()});
  C.use('room').then(r=>{if(!r)return;S.room=r;r.presence({here:true}).catch(()=>{});r.onPeers(ch=>{const ids=new Set(),typ={};for(const p of ch.peers){const m=Object.values(S.team).find(x=>x.uid&&x.uid===p.by);if(!m)continue;ids.add(m.id);const tp=p.presence?.typing;if(typeof tp==='string'&&!p.isMe)typ[m.id]=tp}if(S.me)ids.add(S.me);S.online=ids;S.typing=typ;if(!S.booted)return;if(S.view==='chat'){paintChrome();paintHead();paintTyping();paintList()}else render()},()=>{})});
  setInterval(()=>{if(S.me&&!S.drawer&&S.view!=='chat'&&!$('#mdl')&&document.activeElement?.id!=='qa-t')render()},60000)}

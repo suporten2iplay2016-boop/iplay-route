@@ -30,6 +30,8 @@ export default defineConfig({
       workbox: {
         // cada página tem o seu HTML; sem página única de reserva
         navigateFallback: null,
+        // avisos com o sistema fechado (Web Push): public/push-sw.js
+        importScripts: ["push-sw.js"],
         runtimeCaching: [
           {
             // blocos de mapa já vistos abrem sem baixar de novo
