@@ -13,6 +13,7 @@ O site reúne as ferramentas da iPlay num só lugar, com o mesmo login Google:
 - **/** tela inicial: cartões das ferramentas liberadas para a pessoa, pedidos de acesso e usuários (administrador) e importação dos dados do iPlay Tasks antigo.
 - **/rotas** roteirização das equipes (o iPlay Route).
 - **/tarefas** quadro de tarefas e lembretes (o iPlay Tasks, sem o chat). Coleções `t_team`, `t_tasks` (+ `comments`), `t_log`, `t_reminders`.
+- **/ajuda** Central de ajuda, liberada para todos os usuários ativos: assistente de dúvidas (busca nos guias cadastrados, sem IA paga), contatos Enel por ponto (UC, nº do cliente, titular, CNPJ/CPF, endereço) e guias passo a passo. Só administradores editam. Coleções `i_enel`, `i_guides`, `i_questions` (perguntas sem resposta) e `i_meta`. Os dados iniciais (`src/ajuda/seed.ts`) são gravados no primeiro acesso de um administrador.
 
 Cada pessoa tem o próprio cadastro em `users/{email}` com `tools` (ferramentas liberadas; sem o campo = todas), `admin` e `active`. Quem entra sem cadastro pode pedir acesso (`requests/{email}`). As regras do Firestore conferem a ferramenta em cada leitura e gravação.
 

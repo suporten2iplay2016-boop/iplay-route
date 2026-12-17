@@ -5,8 +5,8 @@ export default defineConfig({
   define: { __VERSION__: JSON.stringify(process.env.npm_package_version + "-" + new Date().toISOString().slice(0, 10)) },
   build: {
     target: "es2022", chunkSizeWarningLimit: 900,
-    // Sistema iPlay: tela inicial (/), Rotas (/rotas) e Tarefas (/tarefas)
-    rollupOptions: { input: { inicio: "index.html", rotas: "rotas.html", tarefas: "tarefas.html" } },
+    // Sistema iPlay: tela inicial (/), Rotas (/rotas), Tarefas (/tarefas) e Central de ajuda (/ajuda)
+    rollupOptions: { input: { inicio: "index.html", rotas: "rotas.html", tarefas: "tarefas.html", ajuda: "ajuda.html" } },
   },
   plugins: [
     VitePWA({
@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: "Sistema iPlay",
         short_name: "Sistema iPlay",
-        description: "Ferramentas da iPlay Telecom num só lugar: Rotas e Tarefas",
+        description: "Ferramentas da iPlay Telecom num só lugar: Rotas, Tarefas e Central de ajuda",
         lang: "pt-BR",
         start_url: "/",
         display: "standalone",
