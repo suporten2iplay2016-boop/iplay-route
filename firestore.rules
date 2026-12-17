@@ -1,5 +1,5 @@
 rules_version = '2';
-// Regras de segurança do Sistema iPlay (Rotas + Tarefas).
+// Regras de segurança do Sistema iPlay (Rotas, Tarefas e Central de ajuda).
 // Troque ADMIN_EMAIL pelo e-mail do administrador antes de publicar (Firebase > Firestore > Regras).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -30,6 +30,16 @@ service cloud.firestore {
     match /t_tasks/{id} {
       allow read, write: if tool('tarefas');
       match /comments/{c} { allow read, write: if tool('tarefas'); }
+    }
+
+    // Central de ajuda: todos os usuários ativos consultam; só administradores editam contatos e guias.
+    // Qualquer usuário pode mandar uma pergunta sem resposta (i_questions) para o administrador criar o guia.
+    match /i_enel/{id}   { allow read: if allowed(); allow write: if admin(); }
+    match /i_guides/{id} { allow read: if allowed(); allow write: if admin(); }
+    match /i_meta/{id}   { allow read: if allowed(); allow write: if admin(); }
+    match /i_questions/{id} {
+      allow create: if allowed() && request.resource.data.by == email() && request.resource.data.q is string && request.resource.data.q.size() <= 300;
+      allow read, delete: if admin();
     }
 
     // demais dados

@@ -5,7 +5,7 @@ import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithCredential, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, writeBatch, type Firestore } from "firebase/firestore";
 import { firebaseConfig, emulator } from "../config";
-import { TOOLS, canUse, TASK_COLS } from "../tasks/common";
+import { TOOLS, TOGGLE_TOOLS, canUse, TASK_COLS } from "../tasks/common";
 
 registerSW({ immediate: true });
 
@@ -54,7 +54,7 @@ async function waitingScreen() {
 }
 
 function toolToggles(u: UserDoc, attr: string) {
-  return TOOLS.map(t => { const on = canUse(u, t.id); return `<label class="tgl ${on ? "on" : ""}" style="--c:${t.color}"><input type="checkbox" ${attr}="${esc(u.id)}" data-tool="${t.id}" ${on ? "checked" : ""}>${t.name}</label>`; }).join("");
+  return TOGGLE_TOOLS.map(t => { const on = canUse(u, t.id); return `<label class="tgl ${on ? "on" : ""}" style="--c:${t.color}"><input type="checkbox" ${attr}="${esc(u.id)}" data-tool="${t.id}" ${on ? "checked" : ""}>${t.name}</label>`; }).join("");
 }
 
 function home() {
