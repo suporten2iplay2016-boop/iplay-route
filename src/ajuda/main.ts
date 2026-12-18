@@ -6,8 +6,9 @@ import "../theme";
 import { registerSW } from "virtual:pwa-register";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, onAuthStateChanged, type User } from "firebase/auth";
-import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, deleteDoc, addDoc, collection, onSnapshot, writeBatch } from "firebase/firestore";
+import { connectFirestoreEmulator, doc, getDoc, getDocFromCache, setDoc, deleteDoc, addDoc, collection, onSnapshot, writeBatch } from "firebase/firestore";
 import { firebaseConfig, emulator } from "../config";
+import { openDb, getFast } from "../fbdb";
 import { CANAIS_ENEL, GUIAS, PONTOS, type Guia, type Ponto } from "./seed";
 import { answer, sugestoes, textoChamado, textoGuia } from "./search";
 
@@ -15,7 +16,7 @@ registerSW({ immediate: true });
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+const db = openDb(app);
 if (emulator) { connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }); connectFirestoreEmulator(db, "127.0.0.1", 8080); }
 
 const COL = { enel: "i_enel", guias: "i_guides", perguntas: "i_questions", meta: "i_meta" };
@@ -267,6 +268,8 @@ document.addEventListener("click", e => { const d = document.querySelector<HTMLD
 /** Primeiro acesso de um administrador: grava os pontos do print e os guias iniciais. */
 async function seed() {
   const m = doc(db, COL.meta, "seed");
+  // já gravado antes (cópia guardada): não espera o servidor
+  if ((await getDocFromCache(m).catch(() => null))?.exists()) return;
   if ((await getDoc(m)).exists()) return;
   const b = writeBatch(db), now = Date.now();
   for (const { id, ...p } of PONTOS) b.set(doc(db, COL.enel, id), { ...p, updatedAt: now, updatedBy: "sistema" });
@@ -288,7 +291,7 @@ onAuthStateChanged(auth, async u => {
   if (user) return;
   user = u;
   let d: any = null;
-  try { const s = await getDoc(doc(db, "users", email())); d = s.exists() ? s.data() : null; } catch { d = null; }
+  try { const s = await getFast(doc(db, "users", email()), x => { const v = x.data() as any; if (!x.exists() || v?.active === false) location.replace("/"); else if (!!v?.admin !== !!me?.admin) location.reload(); }); d = s.exists() ? s.data() : null; } catch { d = null; }
   if (!d || d.active === false) { location.replace("/"); return; }
   me = d;
   if (admin()) await seed().catch(er => console.warn("seed", er));

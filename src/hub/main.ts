@@ -5,8 +5,9 @@ import "../theme";
 import { registerSW } from "virtual:pwa-register";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithCredential, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
-import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, writeBatch, type Firestore } from "firebase/firestore";
+import { connectFirestoreEmulator, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, writeBatch, type Firestore } from "firebase/firestore";
 import { firebaseConfig, emulator } from "../config";
+import { openDb, getFast } from "../fbdb";
 import { TOOLS, TOGGLE_TOOLS, canUse, TASK_COLS } from "../tasks/common";
 import { sideNav, mountBottomBar } from "../shell/shell";
 
@@ -17,7 +18,7 @@ type Req = { id: string; name?: string; photo?: string; at?: number };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db: Firestore = getFirestore(app);
+const db: Firestore = openDb(app);
 if (emulator) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true }); connectFirestoreEmulator(db, "127.0.0.1", 8080);
   (window as any).__testSignIn = (e: string, n = "Teste") => signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: e, email: e, email_verified: true, name: n })));
@@ -272,7 +273,8 @@ onAuthStateChanged(auth, async u => {
   user = u;
   if (!u) return loginScreen();
   try {
-    const d = await getDoc(doc(db, "users", email()));
+    // cópia guardada abre na hora; se o servidor disser que o acesso mudou, a tela recarrega
+    const d = await getFast(doc(db, "users", email()), s => { const v = s.data() as any; if (!s.exists() || v?.active === false || JSON.stringify(v?.tools) !== JSON.stringify(me?.tools) || !!v?.admin !== !!me?.admin) location.reload(); });
     me = d.exists() ? ({ ...(d.data() as any), id: d.id }) : null;
   } catch { me = null; }
   if (!me) {
