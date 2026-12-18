@@ -8,6 +8,7 @@ import { getAuth, connectAuthEmulator, signInWithCredential, GoogleAuthProvider,
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, writeBatch, type Firestore } from "firebase/firestore";
 import { firebaseConfig, emulator } from "../config";
 import { TOOLS, TOGGLE_TOOLS, canUse, TASK_COLS } from "../tasks/common";
+import { sideNav, mountBottomBar } from "../shell/shell";
 
 registerSW({ immediate: true });
 
@@ -32,7 +33,7 @@ const unsubs: (() => void)[] = [];
 const email = () => (user?.email || "").toLowerCase();
 const next = () => { const n = new URLSearchParams(location.search).get("next"); return n && /^\/[a-z]/.test(n) ? n : ""; };
 
-function show(html: string) { $("#boot").hidden = true; const h = $("#hub"); h.hidden = false; h.innerHTML = html; }
+function show(html: string) { document.querySelector("body > .sxb")?.remove(); $("#boot").hidden = true; const h = $("#hub"); h.hidden = false; h.innerHTML = html; }
 
 function loginScreen(err = "") {
   show(`<div class="login"><div class="box"><img src="/img/logo.png" alt="iPlay Telecom"><h2>Sistema iPlay</h2><p>As ferramentas da iPlay Telecom num só lugar.</p>${err ? `<p style="color:var(--bad)">${esc(err)}</p>` : ""}<button class="btn pri" id="gin" style="width:100%">Entrar com Google</button></div></div>`);
@@ -59,22 +60,92 @@ function toolToggles(u: UserDoc, attr: string) {
   return TOGGLE_TOOLS.map(t => { const on = canUse(u, t.id); return `<label class="tgl ${on ? "on" : ""}" style="--c:${t.color}"><input type="checkbox" ${attr}="${esc(u.id)}" data-tool="${t.id}" ${on ? "checked" : ""}>${t.name}</label>`; }).join("");
 }
 
-function home() {
-  const name = (me?.nome || user?.displayName || email()).split(" ")[0];
-  const h = new Date().getHours(), hi = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
-  const mine = TOOLS.filter(t => canUse(me, t.id));
-  const admin = !!me?.admin;
-  show(`<header class="top"><img src="/img/logo_white.png" alt="iPlay"><span class="t">Sistema iPlay</span><span class="grow"></span>
-    <div class="who">${user?.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : ""}<span>${esc(user?.displayName || email())}</span></div>
-    <button class="btn ghost sm" id="out">Sair</button></header>
-  <main>
-    <div class="hello"><h1>${hi}, ${esc(name)}!</h1><p>Escolha a ferramenta que você quer usar.</p></div>
-    <div class="tools">${mine.map(t => `<a class="tool" href="${t.href}" style="--c:${t.color}"><span class="ico">${svg(t.icon, 26)}</span><h3>${t.name}</h3><p>${t.desc}</p><span class="go">Abrir →</span></a>`).join("") || `<p class="mu">Nenhuma ferramenta liberada para você ainda. Fale com o administrador.</p>`}</div>
-    ${admin ? adminPanels() : ""}
-  </main>`);
-  $("#out").onclick = () => signOut(auth);
-  if (admin) bindAdmin();
+// ---------- tela inicial: painel do dia ----------
+type Task = { id: string; title?: string; status?: string; due?: string; assignees?: string[]; priority?: string };
+type Rem = { id: string; title?: string; date?: string; time?: string; who?: string; done?: boolean };
+type Member = { id: string; name?: string; photo?: string; uid?: string; active?: boolean; order?: number; role?: string };
+const live = { tasks: [] as Task[], team: [] as Member[], rem: [] as Rem[], priv: [] as Rem[], os: [] as { status?: string }[], locs: 0, guides: 0, enel: 0, got: new Set<string>() };
+const pad = (n: number) => String(n).padStart(2, "0");
+const parseL = (v?: string) => { const m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(v || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3], m[4] != null ? +m[4] : 23, m[5] != null ? +m[5] : 59) : null; };
+const dkey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const isLate = (t: Task) => t.status !== "done" && !!t.due && parseL(t.due)! < new Date();
+const myMember = () => live.team.find(m => m.uid === email());
+const photoOf = (m?: Member) => !m?.photo ? "" : /^img\/[a-z]+\.jpg$/.test(m.photo) ? "/" + m.photo : /^[A-Za-z0-9_\-.:]+$/.test(m.photo) ? "/_blob/" + encodeURIComponent(m.photo) : "";
+const avatar = (m: Member | undefined, s = 30) => { const ph = photoOf(m); return ph ? `<img class="hav" src="${esc(ph)}" alt="" style="width:${s}px;height:${s}px">` : `<span class="hav" style="width:${s}px;height:${s}px">${esc(initials(m?.name || "?"))}</span>`; };
+const remFor = (r: Rem) => !r.who || r.who === "team" || r.who === myMember()?.id;
+
+/** Liga as leituras do painel do dia, só das ferramentas que a pessoa usa. */
+function startLive() {
+  const on = (col: string, key: string, f: (docs: any[]) => void) => unsubs.push(onSnapshot(collection(db, ...(col.split("/") as [string])), q => { f(q.docs.map(d => ({ ...d.data(), id: d.id }))); live.got.add(key); paint(); }, () => { live.got.add(key); }));
+  if (canUse(me, "tarefas")) {
+    on(TASK_COLS.tasks, "tasks", d => (live.tasks = d));
+    on(TASK_COLS.team, "team", d => (live.team = d.filter((m: Member) => m.active !== false).sort((a: Member, b: Member) => (a.order || 0) - (b.order || 0))));
+    on(TASK_COLS.reminders, "rem", d => (live.rem = d));
+    on(`${TASK_COLS.priv}/${email()}/rem`, "priv", d => (live.priv = d));
+  }
+  if (canUse(me, "rotas")) { on("os", "os", d => (live.os = d)); on("locs", "locs", d => (live.locs = d.filter((l: any) => !l.base).length)); }
+  if (canUse(me, "ajuda")) { on("i_guides", "guides", d => (live.guides = d.length)); on("i_enel", "enel", d => (live.enel = d.length)); }
 }
+
+const view = () => (location.hash.slice(1) === "usuarios" && me?.admin ? "usuarios" : "inicio");
+
+function home() {
+  const who = `<div class="sme">${user?.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="sav">${esc(initials(me?.nome || user?.displayName || email()))}</span>`}<div><b>${esc(me?.nome || user?.displayName || email())}</b><small>${me?.admin ? "Administrador" : "Conectado"}</small></div><button id="out" title="Sair">${svg("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9", 18)}</button></div>`;
+  show(`<div class="lay">${sideNav(me, view(), { foot: who })}<div class="col">
+    <header class="top mtop"><img src="/img/logo_white.png" alt="iPlay"><span class="t">${view() === "usuarios" ? "Usuários" : "Início"}</span><span class="grow"></span><button class="btn ghost sm" id="out2">Sair</button></header>
+    <main id="hmain"></main></div></div>`);
+  mountBottomBar(me, "inicio");
+  for (const id of ["#out", "#out2"]) $(id).onclick = () => signOut(auth);
+  paint();
+  if (me?.admin) bindAdmin();
+}
+
+function paint() {
+  const M = document.querySelector("#hmain"); if (!M) return;
+  if (view() === "usuarios") { M.innerHTML = `<div class="hello"><h1>Usuários e acessos</h1><p>Quem entra no Sistema iPlay e quais ferramentas cada pessoa usa.</p></div>${adminPanels()}`; return; }
+  const now = new Date(), name = (me?.nome || user?.displayName || email()).split(" ")[0];
+  const h = now.getHours(), hi = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  const T = canUse(me, "tarefas"), R = canUse(me, "rotas");
+  const open = live.tasks.filter(t => t.status !== "done"), late = open.filter(isLate), doing = open.filter(t => t.status === "doing" && !isLate(t));
+  const today = dkey(now), rems = [...live.rem, ...live.priv].filter(r => !r.done && remFor(r));
+  const remToday = rems.filter(r => r.date === today), remLate = rems.filter(r => (r.date || "") < today);
+  const osPend = live.os.filter(o => o.status === "Pendente").length, osOpen = live.os.filter(o => ["Pendente", "Planejada", "Em execução"].includes(o.status || "")).length;
+  const kpi = (href: string, c: string, icon: string, n: number | string, l: string) => `<a class="hk" href="${href}" style="--c:${c}"><span class="ico">${svg(icon, 20)}</span><span><b>${n}</b><small>${l}</small></span></a>`;
+  const I = { late: "M12 3 2 20h20zM12 10v4M12 17h.01", task: TOOLS[1].icon, alarm: "M12 9v4l2 2M5 3 2 6M22 6l-3-3M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", os: "M9 4h6v3H9zM5 4h14v17H5zM9 12h6M9 16h4" };
+  const kpis = [
+    T && kpi("/tarefas", "#DC2E48", I.late, late.length, late.length === 1 ? "Tarefa atrasada" : "Tarefas atrasadas"),
+    T && kpi("/tarefas", "#2F6BFF", I.task, open.length, open.length === 1 ? "Tarefa aberta" : "Tarefas abertas"),
+    T && kpi("/tarefas#lembretes", "#FF6B00", I.alarm, remToday.length, remToday.length === 1 ? "Lembrete hoje" : "Lembretes hoje"),
+    R && kpi("/rotas", "#12A4A0", I.os, osPend, "O.S. pendentes"),
+  ].filter(Boolean).join("");
+  const pill = (txt: string, kind = "") => `<span class="hp ${kind}">${txt}</span>`;
+  const status: Record<string, string> = {
+    rotas: [pill(`${live.locs} localidades`), osOpen ? pill(`${osOpen} O.S. abertas`, "info") : pill("Nenhuma O.S. aberta", "mute")].join(""),
+    tarefas: [late.length ? pill(`${late.length} atrasada${late.length > 1 ? "s" : ""}`, "bad") : pill("Nada atrasado", "ok"), doing.length ? pill(`${doing.length} em andamento`, "info") : "", remLate.length ? pill(`${remLate.length} lembrete${remLate.length > 1 ? "s" : ""} vencido${remLate.length > 1 ? "s" : ""}`, "bad") : ""].join(""),
+    ajuda: [pill(`${live.guides} guia${live.guides === 1 ? "" : "s"}`, "teal"), pill(`${live.enel} pontos Enel`, "teal")].join(""),
+  };
+  const mine = TOOLS.filter(t => canUse(me, t.id));
+  const tools = mine.map(t => `<a class="tool" href="${t.href}" style="--c:${t.color}"><span class="ico">${svg(t.icon, 24)}</span><h3>${t.name}</h3><p>${t.desc}</p><div class="hps">${status[t.id] || ""}</div></a>`).join("") || `<p class="mu">Nenhuma ferramenta liberada para você ainda. Fale com o administrador.</p>`;
+  // próximos prazos e lembretes
+  const byId = new Map(live.team.map(m => [m.id, m]));
+  const items = [
+    ...open.filter(t => t.due).map(t => ({ at: parseL(t.due)!, title: t.title || "", sub: `Tarefa · ${t.due!.slice(11) || "sem hora"}${isLate(t) ? " · atrasada" : ""}`, late: isLate(t), who: byId.get(asgOf(t)[0]), href: "/tarefas" })),
+    ...rems.map(r => ({ at: parseL(`${r.date}T${r.time || "08:00"}`)!, title: r.title || "", sub: `Lembrete${r.who && r.who !== "team" ? "" : " da equipe"} · ${r.time || "dia todo"}`, late: (r.date || "") < today, who: r.who && r.who !== "team" ? byId.get(r.who) : undefined, href: "/tarefas#lembretes" })),
+  ].filter(x => x.at).sort((a, b) => +a.at - +b.at).slice(0, 6);
+  const next = items.length ? items.map(x => `<a class="hrow" href="${x.href}"><span class="hday ${x.late ? "bad" : ""}">${x.at.getDate()}<small>${MES[x.at.getMonth()]}</small></span><span class="g"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span>${x.who ? avatar(x.who, 28) : ""}</a>`).join("")
+    : `<p class="mu empty">${live.got.has("tasks") ? "Nenhum prazo ou lembrete pela frente." : "Carregando…"}</p>`;
+  const team = live.team.map(m => { const ts = open.filter(t => asgOf(t).includes(m.id)), l = ts.filter(isLate).length;
+    return `<div class="hrow">${avatar(m, 34)}<span class="g"><b>${esc(m.name || "")}</b><small>${ts.length} pendente${ts.length === 1 ? "" : "s"}</small></span>${l ? pill(`${l} atrasada${l > 1 ? "s" : ""}`, "bad") : pill("em dia", "ok")}</div>`; }).join("");
+  M.innerHTML = `<div class="hello"><h1>${hi}, ${esc(name)}</h1><p>${DIAS[now.getDay()]}, ${now.getDate()} de ${MES[now.getMonth()]} · o que pede atenção hoje</p></div>
+    ${me?.admin && reqs.length ? `<a class="hnote" href="#usuarios"><b>${reqs.length} pedido${reqs.length > 1 ? "s" : ""} de acesso</b> aguardando a sua aprovação. Abrir Usuários e acessos →</a>` : ""}
+    ${kpis ? `<div class="hks">${kpis}</div>` : ""}
+    <div class="tools">${tools}</div>
+    ${T ? `<div class="hcols"><section class="panel"><h2>Próximos prazos e lembretes</h2>${next}</section><section class="panel"><h2>Equipe</h2>${team || `<p class="mu empty">Carregando…</p>`}</section></div>` : ""}`;
+}
+const asgOf = (t: Task) => (Array.isArray(t.assignees) ? t.assignees : []);
+addEventListener("hashchange", () => { if (me && user) home(); });
 
 function adminPanels() {
   const sorted = [...users].sort((a, b) => (a.nome || a.id).localeCompare(b.nome || b.id, "pt"));
@@ -151,8 +222,8 @@ async function importTasks(f: File) {
 }
 
 function startAdminData() {
-  unsubs.push(onSnapshot(collection(db, "users"), q => { users = q.docs.map(d => ({ ...(d.data() as any), id: d.id })); me = users.find(u => u.id === email()) || me; home(); }, () => { /* */ }));
-  unsubs.push(onSnapshot(collection(db, "requests"), q => { reqs = q.docs.map(d => ({ ...(d.data() as any), id: d.id })).sort((a, b) => (a.at || 0) - (b.at || 0)); home(); }, () => { /* */ }));
+  unsubs.push(onSnapshot(collection(db, "users"), q => { users = q.docs.map(d => ({ ...(d.data() as any), id: d.id })); me = users.find(u => u.id === email()) || me; paint(); }, () => { /* */ }));
+  unsubs.push(onSnapshot(collection(db, "requests"), q => { reqs = q.docs.map(d => ({ ...(d.data() as any), id: d.id })).sort((a, b) => (a.at || 0) - (b.at || 0)); paint(); }, () => { /* */ }));
 }
 
 onAuthStateChanged(auth, async u => {
@@ -171,5 +242,6 @@ onAuthStateChanged(auth, async u => {
   if (!me || me.active === false) return waitingScreen();
   const n = next(); if (n) { location.replace(n); return; }
   home();
+  startLive();
   if (me.admin) startAdminData();
 });

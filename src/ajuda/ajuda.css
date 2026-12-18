@@ -152,3 +152,8 @@ img.zoom{display:block;max-width:100%;height:auto;margin:20px auto 0;border-radi
 /* modo escuro: textos verde-azulado e amarelo mais claros para ler bem no fundo escuro */
 :root[data-theme=dark] .chip,:root[data-theme=dark] .cat{color:#5FD3CF}
 :root[data-theme=dark] .tag.warn{color:#F5C842}
+/* menu do Sistema iPlay */
+.lay{display:flex;min-height:100vh;align-items:stretch}.lay>.col{flex:1;min-width:0}
+header.mtop{display:none}
+@media (max-width:900px){header.mtop{display:flex}.chat{height:calc(100dvh - 190px)!important}}
+@media (min-width:901px){.chat{height:calc(100dvh - 100px)}}

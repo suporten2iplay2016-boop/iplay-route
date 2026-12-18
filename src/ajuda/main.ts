@@ -1,5 +1,6 @@
 // Central de ajuda do Sistema iPlay: assistente de dúvidas, contatos Enel e guias passo a passo.
 import "./ajuda.css";
+import { sideNav, mountBottomBar } from "../shell/shell";
 import "../base.css";
 import "../theme";
 import { registerSW } from "virtual:pwa-register";
@@ -37,7 +38,7 @@ const P: Record<string, string> = {
 };
 const ic = (k: string, s = 18) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="${P[k]}"/></svg>`;
 
-let user: User | null = null, me: { admin?: boolean; nome?: string } = {};
+let user: User | null = null, me: { admin?: boolean; nome?: string; tools?: string[] } = {};
 let pontos: Ponto[] = [], guias: Guia[] = [], perguntas: Pergunta[] = [];
 let view = "", filtroEnel = "", filtroGuia = "";
 const msgs: Msg[] = [];
@@ -58,9 +59,12 @@ const TABS: [string, string, string][] = [["assistente", "Assistente", "bot"], [
 function shell() {
   $("#boot").hidden = true;
   const r = $("#app"); r.hidden = false;
-  r.innerHTML = `<header class="top"><a class="logo" href="/" title="Início do Sistema iPlay"><img src="/img/logo_white.png" alt="iPlay"></a><span class="t">Central de ajuda</span><span class="grow"></span>
-    <a class="btn ghost sm" href="/">${ic("home", 16)}<span>Início</span></a></header>
-  <nav class="tabs" id="tabs"></nav><main id="view"></main><dialog id="dlg"></dialog>`;
+  const nm = me.nome || user?.displayName || email();
+  const foot = `<div class="sme">${user?.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="sav">${esc(nm.slice(0, 1).toUpperCase())}</span>`}<div><b>${esc(nm)}</b><small>${admin() ? "Administrador" : "Conectado"}</small></div></div>`;
+  r.innerHTML = `<div class="lay">${sideNav(me, "ajuda", { foot })}<div class="col">
+    <header class="top mtop"><a class="logo" href="/" title="Início do Sistema iPlay"><img src="/img/logo_white.png" alt="iPlay"></a><span class="t">Central de ajuda</span></header>
+    <nav class="tabs" id="tabs"></nav><main id="view"></main></div></div><dialog id="dlg"></dialog>`;
+  mountBottomBar(me, "ajuda");
   $("#tabs").onclick = e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-tab]"); if (b) location.hash = b.dataset.tab!; };
   window.onhashchange = route; route();
 }

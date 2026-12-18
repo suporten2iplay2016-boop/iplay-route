@@ -16,12 +16,3 @@ export const TOGGLE_TOOLS = TOOLS.filter(t => !t.all);
 
 /** Pode usar a ferramenta? Sem a lista "tools" no cadastro = todas (cadastros antigos do Route). */
 export const canUse = (u: { tools?: string[] } | null | undefined, t: string) => !!u && (!Array.isArray(u.tools) || u.tools.includes(t) || !!TOOLS.find(x => x.id === t)?.all);
-
-const svg = (d: string) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-const HOME = "M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10";
-
-/** Atalhos do Sistema iPlay no menu lateral das ferramentas. */
-export function hubNav(u: { tools?: string[] }, here: string) {
-  const b = (href: string, name: string, d: string) => `<button type="button" onclick="location.href='${href}'">${svg(d)}${name}</button>`;
-  return `<div class="hubsep">Sistema iPlay</div>${b("/", "Início", HOME)}${TOOLS.filter(t => t.id !== here && canUse(u, t.id)).map(t => b(t.href, t.name, t.icon)).join("")}`;
-}

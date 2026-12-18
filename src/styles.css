@@ -33,7 +33,7 @@ a{color:var(--blue)}
 @keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
 /* layout */
-#app{display:grid;grid-template-rows:56px 1fr;height:100vh}
+#app{display:grid;grid-template-columns:76px minmax(0,1fr);height:100vh}
 header.top{display:flex;align-items:center;gap:14px;padding:0 14px 0 14px;background:linear-gradient(100deg,#1B1763,#2A2393 60%,#33289F);box-shadow:0 2px 10px #16143a33;color:#fff;position:relative;z-index:1200}
 header.top .brand{display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:600;font-size:17px;white-space:nowrap}
 header.top .brand img{height:30px}header.top .brand b{color:var(--org2);font-weight:600}
@@ -44,7 +44,7 @@ header.top .grow{flex:1}
 .tb:hover{background:#ffffff2a}.tb:active{transform:scale(.94)}
 .who{display:flex;align-items:center;gap:8px;font-size:13px;color:#e9e8ff}.who img,.who .av{width:30px;height:30px;border-radius:50%;background:var(--org);display:grid;place-items:center;font-weight:700;color:#fff}
 
-.body{display:grid;grid-template-columns:68px minmax(320px,400px) 1fr auto;min-height:0}
+.body{display:grid;grid-template-columns:minmax(320px,400px) 1fr auto;min-height:0;height:100vh}
 nav.rail{background:var(--sf);border-right:1px solid var(--ln);display:flex;flex-direction:column;gap:4px;padding:10px 8px}
 nav.rail button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px;border:0;border-radius:12px;background:none;color:var(--mu);font-size:10.5px;font-weight:600;cursor:pointer;transition:background .2s var(--ease),color .2s,transform .15s var(--ease)}
 nav.rail button svg{transition:transform .25s var(--ease)}nav.rail button:hover svg{transform:translateY(-2px) scale(1.06)}
@@ -61,10 +61,35 @@ nav.rail .sp{flex:1}
 :root[data-theme=dark] #map{background:#1b1e2b}
 #side{width:340px;background:var(--sf);border-left:1px solid var(--ln);overflow:auto;padding:16px 16px 28px;transition:width .2s}
 #side.closed{width:0;padding:0;border:0;overflow:hidden}
-/* celular: o topo cabe numa linha (logo, nome, ícones); "Sincronizado" fica só com a bolinha */
-@media (max-width:640px){header.top{gap:6px;padding:0 8px}header.top>*{flex-shrink:0}header.top .grow{flex:1 1 0;flex-shrink:1}header.top .brand{gap:6px;font-size:15px}header.top .brand img{height:22px;width:auto}header.top .tb{width:32px;height:32px}header.top>a.tb[href="/"]{display:none}.sync span{display:none}}
-@media (max-width:1280px){#side{position:absolute;right:0;top:56px;bottom:0;z-index:1100;box-shadow:var(--sh2)}}
-@media (max-width:900px){body{overflow:auto}#app{height:auto;min-height:100vh}.body{grid-template-columns:1fr;grid-template-rows:auto auto 60vh auto}nav.rail{flex-direction:row;overflow:auto}nav.rail .sp{display:none}#panel{border:0}#side{position:static;width:auto}}
+@media (max-width:1280px){#side{position:absolute;right:0;top:0;bottom:0;z-index:1100;box-shadow:var(--sh2)}}
+/* menu do Sistema iPlay recolhido (só ícones) + abas do Rotas no topo do painel */
+#rside{height:100vh}
+#rside .sync{justify-content:center}#rside .sync span{display:none}
+#rside .rfoot{gap:8px}#rside .who{flex-direction:column;gap:8px}
+.pcol{display:flex;flex-direction:column;min-height:0;background:var(--sf);border-right:1px solid var(--ln)}
+.phead{padding:14px 14px 0}
+nav.rail{flex-direction:row;gap:2px;padding:3px;border:0;border-radius:12px;background:var(--sf2);overflow-x:auto}
+nav.rail button{flex:1 1 auto;flex-direction:row;justify-content:center;padding:8px 6px;border-radius:9px;font-size:12.5px;white-space:nowrap}
+nav.rail button:before{display:none}
+nav.rail button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px #16143a1f}
+#panel{flex:1;border-right:0}
+/* números da operação numa faixa sobre o mapa */
+.mstrip{position:absolute;left:12px;right:12px;bottom:26px;z-index:900;display:flex;gap:8px;pointer-events:none}
+.mstrip .kpi{flex:1;min-width:0;pointer-events:auto;background:var(--sf);border:1px solid var(--ln);border-radius:12px;box-shadow:var(--sh);padding:8px 12px}
+.mstrip .kpi b{display:block;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mstrip .kpi small{display:block;font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mstrip .kpi.est b{color:var(--warn)}
+.mb.on{background:var(--hl);color:var(--navy)}
+@media (max-width:1100px){.mstrip .kpi:nth-child(2),.mstrip .kpi:nth-child(3){display:none}}
+@media (max-width:900px){
+  body{overflow:auto}#app{display:block;height:auto;min-height:100vh}
+  /* celular: o menu vira uma faixa fina no topo; as ferramentas ficam na barra de baixo */
+  #rside.sx{display:flex;position:sticky;top:0;z-index:1200;width:auto;height:auto;flex-direction:row;align-items:center;padding:8px 12px}
+  #rside .sbrand{padding:0}#rside .sbrand img{height:30px}#rside .snav{display:none}
+  #rside .rfoot{flex-direction:row}#rside .who{flex-direction:row}
+  .body{display:grid;height:auto;grid-template-columns:1fr;grid-template-rows:auto 60vh auto}
+  #panel{border:0}#side{position:static;width:auto}
+  .mstrip{bottom:22px}.mstrip .kpi:nth-child(n+3){display:none}
+}
 
 /* controles do mapa */
 .mapbar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:8px;z-index:1000;pointer-events:none}
@@ -186,7 +211,7 @@ dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .view{max-width:760px;margin:0 auto;padding:20px}
 @media print{
   body{overflow:visible;background:#fff;color:#000}
-  #app>header,nav.rail,#side,.mapbar,.noprint,.leaflet-control-container{display:none!important}
+  #app>header,#rside,.sxb,.mstrip,nav.rail,#side,.mapbar,.noprint,.leaflet-control-container{display:none!important}
   .body{display:block}#panel{border:0;overflow:visible}#mapw{height:420px;break-inside:avoid}
   .card{break-inside:avoid;border-color:#ccc}
 }

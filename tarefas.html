@@ -40,7 +40,16 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .nav button{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:46px;border-radius:12px;color:var(--side-ink);opacity:.88;font-weight:600;text-align:left}
 .nav button:hover{background:color-mix(in srgb,var(--side-ink) 9%,transparent);opacity:1}
 .nav button.on{background:var(--card);color:var(--ink);opacity:1}
-#online{display:none}.hubnav{margin-top:14px}.hubsep{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--side-ink);opacity:.6;padding:0 12px 4px}
+#online{display:none}
+/* menu do Sistema iPlay (mesmo desenho em todas as ferramentas; estilos base em src/shell/shell.css) */
+#side{--navy:var(--side);--org:var(--acc);--sf:var(--card);--bad:var(--s-late);--f:'Plus Jakarta Sans',system-ui,sans-serif}
+#side .brand{text-decoration:none;color:inherit}
+#side .si{color:var(--side-ink)}#side .si.on{background:var(--card);color:var(--ink)}
+#side .kids>button{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px;border-radius:8px;color:var(--side-ink);font-weight:600;font-size:13.5px;opacity:.82;width:100%}
+#side .kids>button:hover{background:#ffffff14;opacity:1}#side .kids>button.on{background:#ffffff24;opacity:1}
+#side .kids .cnt{margin-left:auto;background:var(--s-late);color:#fff}
+body>.sxb{z-index:60}
+.hubsep{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--side-ink);opacity:.6;padding:0 12px 4px}
 .nav .cnt{margin-left:auto;font-size:12px;font-weight:800;background:var(--acc);color:var(--acc-ink);min-width:22px;text-align:center;padding:1px 7px;border-radius:99px}
 .sfoot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
 .palbtn{display:flex;align-items:center;gap:10px;border:1px solid color-mix(in srgb,var(--side-ink) 22%,transparent);border-radius:12px;padding:0 12px;min-height:46px;color:var(--side-ink);font-weight:700}
@@ -89,6 +98,19 @@ h2.sec{font-size:16px;margin:0 0 10px;font-weight:800}
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .chip{min-height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
 .chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.chip .n{font-size:11.5px;font-weight:700;min-width:20px;padding:0 6px;border-radius:99px;background:var(--soft);color:var(--mute);text-align:center}
+.chip.on .n{background:color-mix(in srgb,var(--card) 22%,transparent);color:var(--card)}
+.chip.bad:not(.on){color:var(--late-tx,var(--s-late));border-color:color-mix(in srgb,var(--s-late) 35%,var(--line));background:color-mix(in srgb,var(--s-late) 8%,var(--card))}
+.chip.bad .n{background:var(--s-late);color:#fff}
+.fbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.fbar .chips{margin:0;gap:5px}
+.fbar .chip{min-height:36px;padding:0 10px;font-size:13.5px;gap:5px}
+.ftools{display:flex;align-items:center;gap:8px;margin-left:auto}.ftools .search{width:150px}
+@media(max-width:680px){.fbar .chips{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;scrollbar-width:none}.fbar .chip{flex:none}.ftools{width:100%;margin:0}.ftools .search{flex:1;width:auto}}
+.tavs{display:flex;align-items:center;padding-left:6px}
+.tav{position:relative;margin-left:-6px;border-radius:50%;padding:0;border:2px solid var(--card);background:var(--card);line-height:0;transition:transform .15s}
+.tav:hover{transform:translateY(-2px);z-index:2}.tav.on{border-color:var(--acc);z-index:3}
+.tav b{position:absolute;right:-4px;top:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--ink);color:var(--card);font-size:10px;line-height:16px}
+.card .ct{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .chips .gap{flex:1}
 .search{display:flex;align-items:center;gap:6px;border:1px solid var(--line-ctl);background:var(--card);border-radius:99px;padding:0 12px;min-height:38px;width:220px}
 .search input{border:0;background:none;outline:none;flex:1;font-size:15px;min-height:36px}
@@ -567,15 +589,16 @@ async function quickAdd(){const inp=$('#qa-t');const title=inp.value.trim();if(!
  inp.value='';try{const r=await S.db.collection('tasks').add(n);log('create',{id:r.id,title},team?'coletiva':n.assignees[0]!==S.me?'para '+nm(n.assignees[0]):'')}catch(e){fail(e);inp.value=title}}
 
 // ---------- shell ----------
-const VIEWS=[['tasks','Tarefas','tasks'],['lembretes','Lembretes','alarm'],['panel','Painel','chart'],['config','Configurações','cog']];
+const VIEWS=[['tasks','Quadro','tasks'],['lembretes','Lembretes','alarm'],['panel','Painel','chart'],['config','Configurações','cog']];
 const TITLES={tasks:'Tarefas',lembretes:'Lembretes',panel:'Painel e histórico',config:'Configurações'};
 function shell(){const now=new Date();
- $('#root').innerHTML=`<div id="app"><aside id="side"><div class="brand"><img src="img/logo_white.png" alt="iPlay Telecom"><span>Tarefas · Suporte interno</span></div><nav class="nav" id="nav"></nav><nav class="nav hubnav" id="hubnav">${window.__hubNav?window.__hubNav():''}</nav>
+ $('#root').innerHTML=`<div id="app"><aside id="side"><a class="brand" href="/" title="Início do Sistema iPlay"><img src="img/logo_white.png" alt="iPlay Telecom"><span>Sistema iPlay · Suporte interno</span></a><nav class="snav" id="hubnav"></nav>
  <div class="sfoot"><button class="palbtn" id="palbtn" data-act="palpop" aria-label="Escolher paleta"></button><div id="meCard"></div><div class="sync" id="sync"><span class="dot"></span><span>Conectado · salvando para a equipe</span></div></div></aside>
  <main><header class="top"><button class="burger" data-act="burger" aria-label="Abrir menu">${ic('menu',22)}</button><div><h1 id="vt"></h1><div class="date">${DIAS[now.getDay()]}, ${dm(now)} de ${now.getFullYear()}</div></div><div class="right"><div class="online" id="online"></div><button class="btn" id="fsbtn" data-act="fs" style="width:44px;padding:0" aria-label="Tela cheia" title="Tela cheia">${ic('fs')}</button><button class="btn pri" data-new="">${ic('plus')}<span>Nova tarefa</span></button></div></header><section id="vbody"></section></main></div>`}
 function unreadTotal(){return chans().reduce((s,c)=>s+unread(c.id),0)}
-function paintChrome(){if(!$('#nav'))return;const late=visible().filter(isLate).length;const un=unreadTotal();const cnt={tasks:late,chat:un,lembretes:remDue().length};
- $('#nav').innerHTML=VIEWS.map(([k,l,i])=>`<button class="${S.view===k?'on':''}" data-nav="${k}">${ic(i,20)}${l}${cnt[k]?`<span class="cnt" ${k==='tasks'?'style="background:var(--s-late);color:#fff" title="Atrasadas"':k==='lembretes'?'style="background:var(--s-late);color:#fff" title="Lembretes vencidos"':'title="Mensagens não lidas"'}>${cnt[k]}</span>`:''}</button>`).join('');
+function paintChrome(){if(!$('#hubnav'))return;const late=visible().filter(isLate).length;const un=unreadTotal();const cnt={tasks:late,chat:un,lembretes:remDue().length};
+ const kids=VIEWS.map(([k,l,i])=>`<button type="button" class="${S.view===k?'on':''}" data-nav="${k}">${ic(i,17)}${l}${cnt[k]?`<span class="cnt" title="${k==='tasks'?'Atrasadas':k==='lembretes'?'Lembretes vencidos':'Mensagens não lidas'}">${cnt[k]}</span>`:''}</button>`).join('');
+ $('#hubnav').innerHTML=window.__sysNav?window.__sysNav(kids):`<div class="kids">${kids}</div>`;
  const p=PALETTES[S.pal];$('#palbtn').innerHTML=`${sw4(p)}${esc(p.name)}${ic('up',16)}`;
  const m=me();$('#meCard').innerHTML=`<div class="me">${av(S.me,36,false)}<div><b>${esc(m.name)}</b><small>${m.role==='admin'?'Líder':'Colaborador'}</small></div></div>`;
  const on=[...S.online].filter(id=>S.team[id]);const others=on.filter(i=>i!==S.me);
@@ -593,13 +616,13 @@ function filtered(){const f=S.f,q=f.q.trim().toLowerCase();let l=visible();
  if(f.chip==='doing')l=l.filter(t=>t.status==='doing'&&!isLate(t));
  return l}
 function vTasks(){const all=visible();const open=all.filter(t=>t.status!=='done');const late=open.filter(isLate).length;const f=S.f;
- const k=[['open','Tarefas abertas',open.length,'var(--ink)'],['doing','Em andamento',open.filter(t=>t.status==='doing'&&!isLate(t)).length,'var(--s-doing)'],['late','Atrasadas',late,'var(--s-late)'],['done','Concluídas',all.filter(t=>t.status==='done').length,'var(--s-done)']];
- const team=active().map(m=>{const ts=all.filter(t=>asg(t).includes(m.id));const d=ts.filter(t=>t.status==='done').length;return `<button class="tm ${f.mem===m.id?'on':''}" data-mem="${esc(m.id)}" style="--mc:${esc(m.color||'var(--acc)')}">${av(m.id,46)}<div class="i"><b>${esc(m.name)}${m.role==='admin'?'<span class="tag">Líder</span>':''}</b><small>${ts.length-d} pendente${ts.length-d===1?'':'s'} · ${d} feita${d===1?'':'s'}</small><div class="prog"><i style="width:${ts.length?d/ts.length*100:0}%"></i></div></div></button>`}).join('');
- const chips=[['all','Todas'],['mine','Minhas'],['today','Hoje'],['late',`Atrasadas (${late})`],['done','Concluídas']];
+ // números ficam dentro dos filtros e a equipe vira uma fileira de fotos (clicar filtra): o quadro começa mais alto
+ const n={all:open.length,mine:open.filter(t=>asg(t).includes(S.me)).length,today:open.filter(isToday).length,doing:open.filter(t=>t.status==='doing'&&!isLate(t)).length,late,done:all.filter(t=>t.status==='done').length};
+ const chips=[['all','Todas'],['mine','Minhas'],['today','Hoje'],['doing','Em andamento'],['late','Atrasadas'],['done','Concluídas']];
+ const team=active().map(m=>{const p=open.filter(t=>asg(t).includes(m.id)).length;return `<button class="tav ${f.mem===m.id?'on':''}" data-mem="${esc(m.id)}" title="${esc(m.name)} · ${p} pendente${p===1?'':'s'}" aria-pressed="${f.mem===m.id}">${av(m.id,30,false)}${p?`<b>${p}</b>`:''}</button>`}).join('');
  const whoOpts=(isAdmin()?active():[me()]).map(m=>`<option value="${esc(m.id)}" ${m.id===S.me?'selected':''}>${esc(m.name)}</option>`).join('')+'<option value="__team">Coletiva (equipe)</option>';
- return pushBar()+`<div class="kpis">${k.map(([key,l,v,c])=>`<button class="kpi ${(f.chip===key)||(key==='open'&&f.chip==='all')?'on':''}" style="--kc:${c}" data-chip="${key==='open'?'all':key}"><span class="ki">${ic({open:'tasks',doing:'rep',late:'warn',done:'check'}[key],20)}</span><span class="kt"><span>${l}</span><b>${v}</b></span></button>`).join('')}</div>
- <h2 class="sec">Equipe</h2><div class="team">${team}</div>
- <div class="chips">${chips.map(([key,l])=>`<button class="chip ${f.chip===key?'on':''}" data-chip="${key}">${l}</button>`).join('')}<span class="gap"></span><label class="search">${ic('search',16)}<input id="fq" type="search" placeholder="Buscar" value="${esc(f.q)}" aria-label="Buscar tarefa"></label><span class="seg2"><button class="${S.mode==='list'?'on':''}" data-mode="list">${ic('list',16)}Lista</button><button class="${S.mode==='board'?'on':''}" data-mode="board">${ic('board',16)}Quadro</button></span></div>
+ return pushBar()+`
+ <div class="fbar"><div class="chips">${chips.map(([key,l])=>`<button class="chip ${f.chip===key?'on':''} ${key==='late'&&late?'bad':''}" data-chip="${key}">${l}<span class="n">${n[key]}</span></button>`).join('')}</div><div class="ftools"><span class="tavs" aria-label="Filtrar por pessoa">${team}</span><label class="search">${ic('search',16)}<input id="fq" type="search" placeholder="Buscar" value="${esc(f.q)}" aria-label="Buscar tarefa"></label><span class="seg2"><button class="${S.mode==='list'?'on':''}" data-mode="list" title="Lista" aria-label="Lista">${ic('list',16)}</button><button class="${S.mode==='board'?'on':''}" data-mode="board" title="Quadro" aria-label="Quadro">${ic('board',16)}</button></span></div></div>
  <div class="qa"><input id="qa-t" placeholder="Digite uma tarefa e pressione Enter…" aria-label="Nova tarefa rápida" maxlength="160"><select class="sel" id="qa-who" aria-label="Responsável">${whoOpts}</select><select class="sel" id="qa-due" aria-label="Prazo"><option value="">Sem prazo</option>${DUE.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}<option value="custom">Escolher data e hora…</option></select><input class="sel qa-dt" type="datetime-local" id="qa-dt" aria-label="Data e hora do prazo" hidden><button class="btn" data-act="qa">Adicionar</button></div>
  <div id="tlist">${S.mode==='board'?board():table()}</div>`}
 function table(){const f=S.f;let l=filtered();const done=f.chip==='done';l=done?l.filter(t=>t.status==='done').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,100):l.filter(t=>t.status!=='done').sort(sortT);
