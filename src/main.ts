@@ -1,4 +1,7 @@
 import "./styles.css";
+import "./base.css";
+import { toggleDark } from "./theme";
+import { navItems, mountBottomBar } from "./shell/shell";
 import { registerSW } from "virtual:pwa-register";
 import { openStore, type Col } from "./data/store";
 import { S, U, Q, PLAN, saveU, saveQ, savePlan, setStore, store, LOC, TEAM, base, invalidateMatrix, matrix, regionsOf, openOsByLoc, TEAM_COLORS, serviceS, type View, type PlanRoute } from "./state";
@@ -24,20 +27,15 @@ let lastView = "", enterT: any = 0;
 const NAV: [View, string, string][] = [["rotas", "Rotas", "route"], ["locs", "Locais", "pin"], ["os", "O.S.", "clip"], ["teams", "Equipes", "users"], ["hist", "Histórico", "gauge"], ["config", "Ajustes", "cog"]];
 function shell() {
   app.innerHTML = `
-  <header class="top">
-    <a class="brand" href="/" title="Início do Sistema iPlay" style="color:inherit;text-decoration:none"><img src="/img/logo_white.png" alt="iPlay"><span>Rotas</span></a>
-    <a class="tb" href="/" title="Início do Sistema iPlay">${ic("home")}</a>
-    <a class="tb" href="/tarefas" title="Tarefas">${ic("clip")}</a>
-    <div class="grow"></div>
-    <div class="sync" id="sync"><i></i><span></span></div>
-    <button class="tb" data-a="sound" title="Sons" id="sndb"></button>
-    <button class="tb" data-a="theme" title="Modo claro ou escuro" id="thb"></button>
-    <button class="tb" data-a="side" title="Painel da operação">${ic("panel")}</button>
-    <div class="who" id="who"></div>
-  </header>
+  <aside class="sx mini" id="rside"><a class="sbrand" href="/" title="Início do Sistema iPlay"><img src="/img/icon.png" alt="iPlay"></a>
+    <nav class="snav" id="rnav"></nav><div class="sgrow"></div>
+    <div class="sfoot rfoot"><div class="sync" id="sync" title=""><i></i><span></span></div>
+      <button class="tb" data-a="sound" title="Sons" id="sndb"></button>
+      <button class="tb" data-a="theme" title="Modo claro ou escuro (vale no sistema todo)" id="thb"></button>
+      <div class="who" id="who"></div></div></aside>
   <div class="body">
-    <nav class="rail" id="rail">${NAV.map(([k, n, i]) => `<button data-a="view" data-v="${k}" title="${n}">${ic(i, 21)}<span>${n}</span></button>`).join("")}<div class="sp"></div></nav>
-    <section id="panel" aria-live="polite"></section>
+    <div class="pcol"><div class="phead"><nav class="rail" id="rail">${NAV.map(([k, n, i]) => `<button data-a="view" data-v="${k}" title="${n}">${n}</button>`).join("")}</nav></div>
+    <section id="panel" aria-live="polite"></section></div>
     <div id="mapw"><div id="map"></div>
       <div class="mapbar">
         <div class="search">${ic("search")}<input id="q" placeholder="Pesquisar localidade… (Ctrl+K)" autocomplete="off"><div class="sres" id="qr" hidden></div></div>
@@ -47,9 +45,11 @@ function shell() {
           <button class="mb" data-a="zout" title="Afastar">${ic("minus")}</button>
           <button class="mb" data-a="fit" title="Ver todas as localidades">${ic("fit")}</button>
           <button class="mb" data-a="tlocs" title="Mostrar ou ocultar localidades">${ic("eye")}</button>
+          <button class="mb" data-a="side" title="Resultado por equipe" id="sideb">${ic("panel")}</button>
         </div>
       </div>
       <div class="mapnote" id="mnote" hidden></div>
+      <div class="mstrip" id="mstrip"></div>
       <div class="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a> · Esri · Leaflet</div>
     </div>
     <aside id="side"></aside>
@@ -85,7 +85,7 @@ function shell() {
 }
 
 /* ---------------- render ---------------- */
-let raf = 0;
+let raf = 0, navHtml = "";
 function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; drawNow(); }); }
 function drawNow() {
   document.querySelectorAll<HTMLButtonElement>("#rail button").forEach(b => b.classList.toggle("on", b.dataset.v === U.view));
@@ -98,7 +98,14 @@ function drawNow() {
   P.innerHTML = ({ rotas: vRotas, locs: vLocs, os: vOS, teams: vTeams, hist: vHist, config: vConfig } as Record<View, () => string>)[U.view]();
   P.scrollTop = st;
   if (changed && !matchMedia("(prefers-reduced-motion: reduce)").matches) { P.classList.remove("enter"); void P.offsetWidth; P.classList.add("enter"); clearTimeout(enterT); enterT = setTimeout(() => P.classList.remove("enter"), 500); }
-  const side = $("#side"); side.classList.toggle("closed", !U.sideOpen); if (U.sideOpen) side.innerHTML = vSide();
+  // resultado por equipe: painel à direita só depois de gerar as rotas; os números ficam na faixa sobre o mapa
+  const hasPlan = PLAN.routes.length > 0, sideOn = U.sideOpen && hasPlan;
+  const side = $("#side"); side.classList.toggle("closed", !sideOn); if (sideOn) side.innerHTML = vSide();
+  $("#sideb").hidden = !hasPlan; $("#sideb").classList.toggle("on", sideOn);
+  $("#mstrip").innerHTML = vStrip();
+  const meU = S.users.find(u => u.id === store.user?.email.toLowerCase()) as any;
+  const nav = navItems(store.mode === "firebase" ? meU || { tools: ["rotas"] } : { tools: ["rotas"] }, "rotas", "", true);
+  if (navHtml !== nav) { navHtml = nav; $("#rnav").innerHTML = nav; mountBottomBar(meU || { tools: ["rotas"] }, "rotas"); }
   renderMarkers(U.view === "rotas" ? "rotas" : U.view === "locs" ? "locs" : "other", U.view === "rotas" ? new Set(Object.keys(Q.stops)) : new Set([...multi, ...(selLoc ? [selLoc] : [])]));
   renderRoutes();
   const est = PLAN.routes.some(r => r.est || r.legs?.some(l => l.est));
@@ -132,6 +139,7 @@ function vRotas() {
   <label class="chk" style="margin-top:10px"><input type="checkbox" data-ch="ret" ${Q.ret ? "checked" : ""}> Retornar ao ponto de partida</label>
   ${stepT("3", "Gerar", "Sequência e divisão calculadas por tempo de estrada")}
   <button class="btn w" data-a="gen" ${busy || !ids.length ? "disabled" : ""}>${busy ? '<span class="spin" style="width:18px;height:18px;border-width:2px"></span> Calculando…' : slots.length > 1 ? `Gerar rotas para ${Math.min(slots.length, ids.length)} equipes` : "Gerar rota otimizada"}</button>
+  ${!busy && !ids.length ? `<p class="mu" style="text-align:center;font-size:12.5px;margin:6px 0 0">Escolha ao menos uma parada para gerar a rota.</p>` : ""}
   ${PLAN.routes.length ? `<div class="row" style="margin-top:14px"><h3 class="g1">Resultado</h3><button class="btn ghost sm" data-a="clrPlan">Limpar do mapa</button></div>${PLAN.routes.map(routeCard).join("")}
     <div class="card noprint" style="margin-top:10px"><div class="row"><button class="btn navy sm" data-a="savePlan">${ic("save", 15)} ${PLAN.routes.every(r => r.savedId) ? "Salvo" : "Salvar e compartilhar"}</button>${PLAN.routes.some(r => r.team) ? `<button class="btn sec sm" data-a="assign">Atribuir O.S. às equipes</button>` : ""}<button class="btn sec sm" data-a="print">${ic("print", 15)} Imprimir</button><button class="btn sec sm" data-a="csvPlan">${ic("dl", 15)} CSV</button></div></div>` : ""}`;
 }
@@ -233,19 +241,22 @@ function vConfig() {
 }
 
 /* ---------- Painel lateral ---------- */
-function vSide() {
+function vStrip() {
   const R = PLAN.routes, km = R.reduce((a, r) => a + r.m, 0), tr = R.reduce((a, r) => a + r.s, 0), sv = R.reduce((a, r) => a + r.serviceS, 0);
   const est = R.some(r => r.est || r.legs?.some(l => l.est)), selOs = Object.values(Q.stops).reduce((a, n) => a + n, 0);
+  const K = (l: string, v: string, e = false) => `<div class="kpi ${e ? "est" : ""}"><b>${v}</b><small>${l}</small></div>`;
+  return K("Localidades", String(S.locs.filter(l => !l.base).length)) + K("O.S. selecionadas", String(selOs)) +
+    K("Equipes disponíveis", String(S.teams.filter(t => t.ativa !== false).length || Q.k)) + K("O.S. abertas", String(S.os.filter(o => ["Pendente", "Planejada", "Em execução"].includes(o.status)).length)) +
+    K(R.length ? `Distância e tempo${est ? " (est.)" : ""}` : "Distância e tempo", R.length ? `${fmtKm(km)} · ${fmtMin((tr + sv) / 60)}` : "–", est);
+}
+function vSide() {
+  const R = PLAN.routes;
   const maxT = Math.max(1, ...R.map(r => r.s + r.serviceS));
-  const K = (l: string, v: string, e = false) => `<div class="kpi ${e ? "est" : ""}"><small>${l}</small><b>${v}</b></div>`;
-  return `<h3 style="margin-bottom:10px">Painel da operação</h3><div class="kpis">
-    ${K("Localidades (fora a sede)", String(S.locs.filter(l => !l.base).length))}${K("O.S. selecionadas", String(selOs))}
-    ${K("Equipes disponíveis", String(S.teams.filter(t => t.ativa !== false).length || Q.k))}${K("Rotas geradas", String(R.length))}
-    ${K("Distância total" + (est ? " (est.)" : ""), R.length ? fmtKm(km) : "–", est)}${K("Tempo total" + (est ? " (est.)" : ""), R.length ? fmtMin((tr + sv) / 60) : "–", est)}</div>
-  ${R.length ? `<h3 style="margin:16px 0 8px">Por equipe</h3>${R.map((r, i) => `<div style="margin-bottom:10px"><div class="row"><span class="dot" style="background:${esc(r.color)}"></span><b class="g1">${esc(r.name)}</b><small>${r.units.reduce((a, u) => a + u.os, 0)} O.S. · ${fmtKm(r.m)}</small></div>
+  return `<div class="row" style="margin-bottom:10px"><h3 class="g1">Resultado por equipe</h3><button class="ib" data-a="side" title="Fechar">${ic("x")}</button></div>
+  ${R.map((r, i) => `<div style="margin-bottom:10px"><div class="row"><span class="dot" style="background:${esc(r.color)}"></span><b class="g1">${esc(r.name)}</b><small>${r.units.reduce((a, u) => a + u.os, 0)} O.S. · ${fmtKm(r.m)}</small></div>
     <div class="bar" style="margin-top:4px"><i style="width:${(100 * (r.s + r.serviceS)) / maxT}%;background:${esc(r.color)}"></i></div><small>${fmtMin((r.s + r.serviceS) / 60)} (${fmtMin(r.s / 60)} estrada + ${fmtMin(r.serviceS / 60)} atendimento)</small>
     <button class="btn ghost sm" style="float:right;margin-top:-4px" data-a="focusRoute" data-i="${i}">ver</button></div>`).join("")}
-    ${R.length > 1 ? `<small>Diferença entre a jornada maior e a menor: ${fmtMin((Math.max(...R.map(r => r.s + r.serviceS)) - Math.min(...R.map(r => r.s + r.serviceS))) / 60)}.</small>` : ""}` : `<div class="empty" style="margin-top:14px">Gere as rotas para ver os resultados por equipe.</div>`}
+    ${R.length > 1 ? `<small>Diferença entre a jornada maior e a menor: ${fmtMin((Math.max(...R.map(r => r.s + r.serviceS)) - Math.min(...R.map(r => r.s + r.serviceS))) / 60)}.</small>` : ""}
   <h3 style="margin:18px 0 8px">O.S. abertas</h3>
   ${["Pendente", "Planejada", "Em execução"].map(s => `<div class="row"><span class="g1">${s}</span><b>${S.os.filter(o => o.status === s).length}</b></div>`).join("")}`;
 }
@@ -339,7 +350,7 @@ function csvEsc(v: unknown) { const s = String(v ?? ""); return /[;"\n]/.test(s)
 const A: Record<string, (el: HTMLElement) => unknown> = {
   view: el => { U.view = el.dataset.v as View; saveU(); selLoc = null; setFocus(null); setDrag(null); draw(); },
   side: () => { U.sideOpen = !U.sideOpen; saveU(); draw(); invalidate(); },
-  theme: () => { const r = document.documentElement, dark = !(r.dataset.theme === "dark" || (!r.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches)); r.dataset.theme = dark ? "dark" : "light"; try { localStorage.setItem("iplay.theme", r.dataset.theme); } catch { /* */ } applyBase(); draw(); },
+  theme: () => { toggleDark(); applyBase(); draw(); },
   sound: () => { sound.on = !sound.on; try { localStorage.setItem("iplay.sound", sound.on ? "1" : "0"); } catch { /* */ } beep("ok"); draw(); },
   logout: async () => { if (await confirmDialog("Sair?", "Você precisará entrar com a conta Google de novo.", "Sair")) await store.signOut(); },
   base: el => { U.map = el.dataset.v as "ruas" | "sat"; saveU(); applyBase(); draw(); },

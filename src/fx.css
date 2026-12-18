@@ -79,8 +79,8 @@ body:after{inset:0;background:color-mix(in srgb,var(--fx-ink) 6%,transparent);
 #hub input[type=email]:focus,#hub input[type=text]:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px #2f6bff26}
 #hub .who img{transition:transform .3s var(--fx-spring);box-shadow:0 0 0 2px #ffffff55}#hub .who:hover img{transform:scale(1.1)}
 #hub .login .box{position:relative;isolation:isolate}
-#hub .login .box:before{content:"";position:absolute;inset:-2px;border-radius:24px;z-index:-1;background:conic-gradient(from var(--fx-a,0deg),#FF5A00,#FF9A00,#F0288C,#2F6BFF,#1F1A6E,#FF5A00);animation:fxspin 6s linear infinite}
-#hub .login .box:after{content:"";position:absolute;inset:0;border-radius:22px;z-index:-1;background:var(--sf)}
+#hub .login .box:before{content:"";position:absolute;inset:-2px;border-radius:16px;z-index:-1;background:conic-gradient(from var(--fx-a,0deg),#FF5A00,#FF9A00,#F0288C,#2F6BFF,#1F1A6E,#FF5A00);animation:fxspin 6s linear infinite}
+#hub .login .box:after{content:"";position:absolute;inset:0;border-radius:16px;z-index:-1;background:var(--sf)}
 #hub .login img{animation:fxfloat 4s ease-in-out infinite}
 @property --fx-a{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes fxspin{to{--fx-a:360deg}}

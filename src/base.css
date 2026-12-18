@@ -1,0 +1,15 @@
+/* Base visual comum do Sistema iPlay (Início, Rotas e Central de ajuda; as Tarefas têm o mesmo visual no próprio HTML).
+   Seletores reforçados (:root:root, html) para valer sobre o CSS de cada página, seja qual for a ordem de carga: aqui ficam a fonte única, os cantos padronizados, o topo igual e o modo escuro. */
+:root:root{
+  --f:"Plus Jakarta Sans",system-ui,"Segoe UI",Arial,sans-serif;--fh:var(--f);
+  /* cantos: 8 campos pequenos · 12 botões e campos · 16 cartões · 99 etiquetas */
+  --r-s:8px;--r-m:12px;--r-l:16px;--r-pill:99px;
+}
+html h1,html h2,html h3,html h4{font-weight:700}
+/* topo igual nas três páginas: azul-marinho da paleta */
+html header.top{background:linear-gradient(100deg,var(--navy),color-mix(in srgb,var(--navy) 72%,#5B4FE0))}
+/* modo escuro (paletas escuras ou o botão da lua) */
+:root:root[data-theme=dark]{
+  --bg:#0F0E26;--sf:#17163A;--sf2:#1E1C46;--ink:#ECEBFA;--mu:#A3A1C6;--ln:#2B2958;--hl:#29276A;
+  --sh:0 1px 2px #0006,0 6px 18px #0005;--sh2:0 12px 36px #000a;color-scheme:dark;
+}
