@@ -60,7 +60,7 @@ body>.sxb{z-index:60}
 .me b{display:block;font-size:14px;line-height:1.2}.me small{color:var(--side-mute);font-size:12px}
 .sync{font-size:12px;color:var(--side-mute);display:flex;gap:7px;align-items:center;padding:0 6px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--s-done);flex:none}.sync.off .dot{background:var(--s-wait)}
-main{padding:22px clamp(16px,3vw,36px) 48px;max-width:1320px;width:100%}
+main{padding:22px clamp(16px,3vw,36px) 48px;width:100%}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 .top h1{font-size:clamp(24px,2.6vw,30px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:800}
 .top .date{color:var(--mute-bg);font-size:13px}
@@ -604,7 +604,7 @@ function paintChrome(){if(!$('#hubnav'))return;const late=visible().filter(isLat
  const m=me();$('#meCard').innerHTML=`<div class="me">${av(S.me,36,false)}<div><b>${esc(m.name)}</b><small>${m.role==='admin'?'Líder':'Colaborador'}</small></div></div>`;
  const on=[...S.online].filter(id=>S.team[id]);const others=on.filter(i=>i!==S.me);
  $('#online').innerHTML=`<span class="stackav">${on.slice(0,4).map(i=>av(i,28,false)).join('')}</span><span>${others.length?`+${others.length} online`:'Só você online'}</span>`;
- $('#vt').textContent=TITLES[S.view];const nb=$('.top .right .btn.pri span');if(nb)nb.textContent=S.view==='lembretes'?'Novo lembrete':'Nova tarefa';const sy=$('#sync');sy.classList.toggle('off',S.slow);sy.lastElementChild.textContent=S.slow?'Sem conexão com o banco':'Conectado · salvando para a equipe';
+ $('#vt').textContent=TITLES[S.view];const nb=$('.top .right .btn.pri span');if(nb)nb.textContent=S.view==='lembretes'?'Novo lembrete':'Nova tarefa';const sy=$('#sync');sy.classList.toggle('off',S.slow);sy.lastElementChild.textContent=S.slow?'Sem conexão com o banco':'Conectado';
  if(!blinkOn)try{document.title=(un?`(${un}) `:'')+'iPlay Tasks'}catch{}paintAbar();dropReadToasts()}
 
 // ---------- tela Tarefas ----------
@@ -1081,14 +1081,14 @@ async function boot(){const C=window.claude;if(!C||!C.use){S.err='nodb';gate();r
  const[db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db){S.err='nodb';gate();return}S.db=db;S.user=user;
  S.uid=user?await user.id():null;S.owner=user?!!(await user.isOwner()):false;gate();if(!S.uid)return;
  const timer=setTimeout(()=>{S.slow=true;render()},10000);
- db.collection('team').onSnapshot(s=>{S.team=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(s.metadata.fromCache&&s.size)S.ready.team=true;/* cópia guardada: mostra na hora, o servidor atualiza em seguida */if(!s.metadata.fromCache){S.ready.team=true;clearTimeout(timer);S.slow=false}resolveMe();if(S.booted&&S.me)startChat();render()},()=>{S.ready.team=true;render()});
- let tReady=false;db.collection('tasks').onSnapshot(s=>{const prev=S.tasks||{};S.tasks=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
+ db.collection('team').onSnapshot({includeMetadataChanges:true},s=>{S.team=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(s.metadata.fromCache&&s.size)S.ready.team=true;/* cópia guardada: mostra na hora, o servidor atualiza em seguida */if(!s.metadata.fromCache){S.ready.team=true;clearTimeout(timer);S.slow=false}resolveMe();if(S.booted&&S.me)startChat();render()},()=>{S.ready.team=true;render()});
+ let tReady=false;db.collection('tasks').onSnapshot({includeMetadataChanges:true},s=>{const prev=S.tasks||{};S.tasks=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
   if(tReady&&S.me)for(const c of s.docChanges()){if(c.type==='removed')continue;const t=S.tasks[c.doc.id];if(!t||!asg(t).includes(S.me)||t.status==='done')continue;const by=c.type==='added'?t.createdBy:t.updatedBy;if(!by||by===S.me)continue;if(c.type==='modified'&&(!prev[t.id]||asg(prev[t.id]).includes(S.me)))continue;
    alertPush({kind:'task',key:'t:'+t.id,id:t.id,title:t.title,lines:[`${first(by)} atribuiu a você`+(t.due?` · prazo ${dayLabel(parseL(t.due))}${t.due.length>10?' '+t.due.slice(11,16):''}`:'')],btn:['Abrir','tasks'],ntitle:'📋 Nova tarefa para você',nbody:t.title})}
   if(!s.metadata.fromCache){tReady=true;setTimeout(taskCheck,800)}if(S.view==='chat'&&S.booted){paintChrome();paintMsgs()}else render()},()=>{});
  db.collection('log').orderBy('at','desc').limit(400).onSnapshot(s=>{S.log=s.docs.map(d=>({id:d.id,...d.data()}));if(S.view==='panel'||S.drawer)render()},()=>{});
  const remUp=()=>{S.rem={...S.remS,...S.remP};remWhen();if(S.view==='lembretes'&&!$('#mdl'))render();else paintChrome();remCheck()};S.remS={};S.remP={};
- db.collection('reminders').onSnapshot(s=>{S.remS=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache)S.ready.rem=true;remUp()},()=>{});
+ db.collection('reminders').onSnapshot({includeMetadataChanges:true},s=>{S.remS=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache)S.ready.rem=true;remUp()},()=>{});
  // lembretes privados: ficam numa pasta só da pessoa (priv/<e-mail>/rem); as regras do banco não deixam mais ninguém ler
  db.collection(privCol()).onSnapshot(s=>{S.remP=Object.fromEntries(s.docs.map(d=>['p_'+d.id,{...d.data(),id:'p_'+d.id,doc:d.id,priv:true,who:S.me||'',by:S.me||''}]));remUp()},()=>{});
  setInterval(()=>{remCheck();taskCheck();pushRefresh();if(S.me)paintChrome()},20000);setTimeout(pushRefresh,1500);
