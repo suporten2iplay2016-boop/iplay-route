@@ -327,27 +327,41 @@ textarea.inp{min-height:84px;resize:vertical;line-height:1.45}
 #pop.pals2{width:280px}
 #pop .pal{width:100%;margin-bottom:6px}
 #toasts{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:90;width:min(400px,calc(100% - 32px))}
-.toast{background:#14123A;color:#fff;padding:11px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:14px;display:flex;gap:10px;align-items:center;text-align:left}
-.toast.err{background:var(--s-late)}.toast b{font-weight:800}
+.toast{background:var(--card);color:var(--ink);padding:12px 16px 12px 14px;border:1px solid var(--line);border-left:4px solid var(--s-done);border-radius:14px;box-shadow:0 14px 36px rgba(20,18,58,.22);font-size:14px;font-weight:600;display:flex;gap:10px;align-items:center;text-align:left;animation:tin .35s cubic-bezier(.2,1.3,.4,1)}
+.toast.err{border-left-color:var(--s-late);color:var(--late-tx)}.toast b{font-weight:800}
 /* avisos destacados */
-#alerta{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:rgba(20,18,58,.72);backdrop-filter:blur(3px)}
-#alerta::before{content:"";position:fixed;inset:0;border:8px solid var(--s-late);pointer-events:none;animation:alfr 1s ease-in-out infinite}
-@keyframes alfr{50%{border-color:var(--acc);opacity:.45}}
-.abox{background:var(--card);color:var(--ink);border-radius:16px;width:min(540px,100%);max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.45);animation:alin .35s cubic-bezier(.2,1.4,.4,1)}
-@keyframes alin{from{transform:scale(.85);opacity:0}}
-.ahead{background:linear-gradient(135deg,var(--s-late),var(--acc));color:#fff;padding:22px 24px;display:flex;gap:16px;align-items:center}
-.abox.task .ahead{background:linear-gradient(135deg,#1B1464,var(--s-doing))}
-.abox.adue .ahead{background:linear-gradient(135deg,#7A0F22,var(--s-late))}
+#alerta{--ak:var(--acc);position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--ak) 22%,transparent),rgba(12,10,36,.78) 60%);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:alfade .25s ease}
+@keyframes alfade{from{opacity:0}}
+#alerta.k-task{--ak:var(--s-doing)}#alerta.k-due{--ak:#C2570C}#alerta.k-late{--ak:var(--s-late)}#alerta.k-rem{--ak:var(--acc)}#alerta.k-rem .aact .btn.pri{color:var(--acc-ink)}
+.abox{position:relative;background:var(--card);color:var(--ink);border-radius:22px;width:min(520px,100%);max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 0 0 1px color-mix(in srgb,var(--ak) 35%,transparent),0 30px 80px rgba(0,0,0,.45);animation:alin .4s cubic-bezier(.2,1.3,.4,1),alglow 2s ease-in-out .4s infinite}
+.abox::before{content:"";display:block;height:5px;background:linear-gradient(90deg,var(--ak),color-mix(in srgb,var(--ak) 45%,#fff))}
+@keyframes alin{from{transform:translateY(16px) scale(.94);opacity:0}}
+@keyframes alglow{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--ak) 28%,transparent),0 30px 80px rgba(0,0,0,.45)}}
+.ahead{display:flex;gap:16px;align-items:center;padding:22px 24px 8px}
+.ahead .ring{position:relative;width:56px;height:56px;border-radius:18px;background:color-mix(in srgb,var(--ak) 14%,var(--card));color:var(--ak);display:grid;place-items:center;flex:none}
+.ahead .ring svg{animation:alring 1.6s ease-in-out infinite}
+.ahead .ring::after{content:"";position:absolute;inset:-5px;border-radius:22px;border:2px solid var(--ak);opacity:0;animation:alping 1.8s ease-out infinite}
+@keyframes alping{0%{opacity:.6;transform:scale(.9)}100%{opacity:0;transform:scale(1.25)}}
+@keyframes alring{0%,50%,100%{transform:rotate(0)}10%{transform:rotate(-16deg)}20%{transform:rotate(14deg)}30%{transform:rotate(-9deg)}40%{transform:rotate(5deg)}}
+.ahead .ht{flex:1;min-width:0}
+.ahead .kick{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--ak) 75%,var(--ink))}
+.ahead .kick i{width:7px;height:7px;border-radius:50%;background:var(--ak);animation:aldot 1.2s ease-in-out infinite}
+@keyframes aldot{50%{opacity:.25}}
+.ahead b{display:block;font-size:22px;line-height:1.2;font-weight:800;margin-top:2px}
+.ahead .clk{align-self:flex-start;font-size:13px;font-weight:700;color:var(--mute);background:var(--soft);border-radius:999px;padding:5px 11px;white-space:nowrap}
+.abody{padding:10px 24px 0;display:flex;flex-direction:column;gap:10px}
+.ait{display:flex;gap:12px;align-items:center;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--ak);border-radius:14px;padding:14px 14px 14px 16px}
+.ait .x{flex:1;min-width:0}.ait b{font-size:17px;line-height:1.3;display:block;overflow-wrap:anywhere}.ait small{display:block;color:var(--mute);font-size:13.5px;margin-top:4px;line-height:1.4}
+.ait .btn.sm{flex:none}.ait.i-late{border-left-color:var(--s-late)}.ait.i-due{border-left-color:#C2570C}
+.aact .btn.pri:focus-visible{outline:3px solid color-mix(in srgb,var(--ak) 45%,transparent);outline-offset:3px}
+.aact{display:flex;gap:10px;padding:18px 24px 8px;flex-wrap:wrap}.aact .btn{flex:1 1 140px;min-height:50px;font-size:15.5px;border-radius:14px}
+.aact .btn.pri{flex:2 1 200px;font-size:16.5px;background:var(--ak);border-color:var(--ak);color:#fff;box-shadow:0 8px 22px color-mix(in srgb,var(--ak) 40%,transparent)}
+.aact .btn.pri:hover{filter:brightness(1.06)}
+.anote{margin:0;padding:4px 24px 18px;text-align:center;font-size:12.5px;color:var(--mute)}
+@media(max-width:520px){.ahead{padding:18px 18px 6px}.ahead b{font-size:19px}.abody{padding:8px 18px 0}.aact{padding:16px 18px 6px}.ait{flex-wrap:wrap}.ait .x{flex:1 1 100%}.ait .btn.sm{flex:1}}
 .pbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#1B1464,var(--s-doing));color:#fff;border-radius:16px;padding:14px 18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(27,20,100,.25)}.pbar .x{flex:1 1 260px}.pbar b{display:block;font-size:16px}.pbar small{opacity:.9;font-size:13.5px}.pbar .btn{min-height:44px;color:var(--ink)}
 @media(max-width:680px){.pbar{padding:10px 12px;gap:10px;border-radius:12px}.pbar>svg{width:20px;height:20px}.pbar .x{flex:1 1 180px}.pbar b{font-size:14px}.pbar small{font-size:12.5px;line-height:1.35;display:block}.pbar .btn{min-height:36px}}.pbar.deny{background:linear-gradient(135deg,#7A0F22,var(--s-late))}
 .psteps{margin:4px 0 0;padding-left:20px;color:var(--mute);font-size:13.5px;line-height:1.5}.psteps li{margin:3px 0}.pok{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--s-done)}.plead{display:flex;gap:16px;flex-wrap:wrap}.plead label{display:flex;gap:8px;align-items:center;min-height:40px}
-.ahead .ring{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:none;animation:alring 1.4s ease-in-out infinite}
-@keyframes alring{0%,50%,100%{transform:rotate(0)}10%{transform:rotate(-16deg)}20%{transform:rotate(14deg)}30%{transform:rotate(-9deg)}40%{transform:rotate(5deg)}}
-.ahead b{display:block;font-size:24px;line-height:1.15;font-weight:800}.ahead small{display:block;opacity:.92;font-size:14px;margin-top:4px}
-.abody{padding:6px 24px 0}
-.ait{padding:16px 0;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center}
-.ait:last-child{border:0}.ait .x{flex:1}.ait b{font-size:19px;line-height:1.25;display:block}.ait small{display:block;color:var(--mute);font-size:14px;margin-top:3px}
-.aact{display:flex;gap:10px;padding:14px 24px 22px;flex-wrap:wrap}.aact .btn{flex:1 1 140px;min-height:54px;font-size:16px}.aact .btn.pri{flex:2 1 200px;font-size:17px}
 #abar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;background:var(--s-late);color:#fff;font-weight:800;font-size:15px;padding:12px 20px;border-radius:999px;box-shadow:0 12px 34px rgba(220,46,72,.45);min-height:48px;max-width:calc(100% - 32px);animation:alpulse 1.6s ease-in-out infinite}
 #abar u{text-decoration:none;background:#fff;color:var(--s-late);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
 @keyframes alpulse{50%{box-shadow:0 0 0 10px rgba(220,46,72,0),0 12px 34px rgba(220,46,72,.45)}0%,100%{box-shadow:0 0 0 0 rgba(220,46,72,.5),0 12px 34px rgba(220,46,72,.45)}}
@@ -358,7 +372,7 @@ body.hasabar #toasts{top:76px}
 #abar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:680px){#abar{top:0;left:0;right:0;transform:none;max-width:none;border-radius:0 0 16px 16px;justify-content:center;font-size:14px;padding:10px 14px}body.hasabar{padding-top:58px}body.hasabar #toasts{top:70px}}
 @keyframes tin{from{transform:translateX(40px);opacity:0}}
-@media (prefers-reduced-motion:reduce){#alerta::before,.ahead .ring,#abar,.abox,.toast.big{animation:none}}
+@media (prefers-reduced-motion:reduce){#alerta,.ahead .ring svg,.ahead .ring::after,.ahead .kick i,#abar,.abox,.toast,.toast.big{animation:none}}
 .gate{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
 .gate .gb{background:var(--side);color:var(--side-ink);padding:44px;display:flex;flex-direction:column;justify-content:space-between;gap:28px}
 .gate .gb img{height:48px;width:auto;align-self:flex-start;object-fit:contain}
@@ -528,7 +542,8 @@ function alertDrop(a,keep){const i=AQ.indexOf(a);if(i<0)return;AQ.splice(i,1);if
 function alertPaint(){let L=$('#alerta');if(!AQ.length){L?.remove();clearInterval(aTimer);aTimer=null;paintAbar();return}
  if(!L){L=document.createElement('div');L.id='alerta';L.setAttribute('role','alertdialog');L.setAttribute('aria-modal','true');L.setAttribute('aria-label','Aviso');document.body.appendChild(L);L.addEventListener('click',alertClick)}
  const n=AQ.length,k=AQ.every(a=>a.kind==='task')?'task':AQ.every(a=>a.kind==='due')?'due':'rem';const head=n>1?`${n} avisos para você`:AQ[0].kind==='task'?'Nova tarefa para você':AQ[0].kind==='due'?(AQ[0].late?'Tarefa atrasada':'Prazo de tarefa'):'Lembrete agora';
- L.innerHTML=`<div class="abox ${k==='due'?'adue':k}"><div class="ahead"><span class="ring">${ic(k==='rem'?'alarm':'tasks',32)}</span><span><b>${head}</b><small>Este aviso só fecha quando você confirmar.</small></span></div><div class="abody">${AQ.map(a=>`<div class="ait"><div class="x"><b>${esc(a.title)}</b>${a.lines.filter(Boolean).map(l=>`<small>${esc(l)}</small>`).join('')}</div>${a.btn2?`<button class="btn sm" data-aact2="${esc(a.key)}">${ic(a.btn2[1],16)}${esc(a.btn2[0])}</button>`:''}${a.btn?`<button class="btn sm" data-aact="${esc(a.key)}">${ic(a.btn[1],16)}${esc(a.btn[0])}</button>`:''}</div>`).join('')}</div><div class="aact"><button class="btn" data-aopen="${k==='rem'?'lembretes':'tasks'}">${k==='rem'?'Ver lembretes':'Ver tarefas'}</button><button class="btn pri" data-aok>${ic('check',18)}${n>1?'Ciente de todos':'Ciente'}</button></div></div>`;
+ const late=k==='due'&&AQ.some(a=>a.late),kc=k==='due'?(late?'late':'due'):k,kick=k==='task'?'Nova tarefa':k==='due'?(late?'Atrasada':'Prazo'):'Lembrete',now=new Date(),clk=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');L.className='k-'+kc;
+ L.innerHTML=`<div class="abox"><div class="ahead"><span class="ring">${ic(k==='rem'?'alarm':'tasks',28)}</span><span class="ht"><span class="kick"><i></i>${kick}</span><b>${head}</b></span><span class="clk">${clk}</span></div><div class="abody">${AQ.map(a=>`<div class="ait${a.kind==='due'?(a.late?' i-late':' i-due'):''}"><div class="x"><b>${esc(a.title)}</b>${a.lines.filter(Boolean).map(l=>`<small>${esc(l)}</small>`).join('')}</div>${a.btn2?`<button class="btn sm" data-aact2="${esc(a.key)}">${ic(a.btn2[1],16)}${esc(a.btn2[0])}</button>`:''}${a.btn?`<button class="btn sm" data-aact="${esc(a.key)}">${ic(a.btn[1],16)}${esc(a.btn[0])}</button>`:''}</div>`).join('')}</div><div class="aact"><button class="btn" data-aopen="${k==='rem'?'lembretes':'tasks'}">${k==='rem'?'Ver lembretes':'Ver tarefas'}</button><button class="btn pri" data-aok>${ic('check',18)}${n>1?'Ciente de todos':'Ciente'}</button></div><p class="anote">Este aviso só fecha quando você confirmar.</p></div>`;
  setTimeout(()=>L.querySelector('[data-aok]')?.focus(),30);paintAbar();
  if(!aTimer)aTimer=setInterval(()=>{if(!AQ.length)return;lastCh=0;chime('rem');if(Date.now()-aNotT>120000){aNotT=Date.now();sysNotify(AQ.length>1?`${AQ.length} avisos aguardando`:'Aviso aguardando',AQ.map(a=>a.title).join(' · ').slice(0,180),'pend')}},20000)}
 function alertClick(e){e.stopPropagation();const b=e.target.closest('button');if(!b)return;
