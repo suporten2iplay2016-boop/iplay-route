@@ -2,14 +2,13 @@
 // no Início, no Rotas e na Central de ajuda. Os valores repetem o bloco PALETTES do tarefas.html: mantenha os dois iguais.
 type Pal = { dark: boolean; side: string; bg: string; card: string; soft: string; ink: string; mute: string; line: string; acc: string };
 export const PALETTES: Record<string, Pal> = {
-  iplay: { dark: false, side: "#1B1464", bg: "#F3F4F8", card: "#FFFFFF", soft: "#F4F5FA", ink: "#14123A", mute: "#646884", line: "#E3E5EE", acc: "#FF6B00" },
-  indigo: { dark: true, side: "#0C0A26", bg: "#110E33", card: "#1A1645", soft: "#231F55", ink: "#EEEDFB", mute: "#A6A4C7", line: "#2E2A63", acc: "#FF6B00" },
-  noite: { dark: true, side: "#0A0E16", bg: "#0E1420", card: "#151D2B", soft: "#1C2637", ink: "#E8EDF5", mute: "#94A0B5", line: "#263247", acc: "#3B82F6" },
-  laranja: { dark: false, side: "#3A1E09", bg: "#FFF7EF", card: "#FFFFFF", soft: "#FFF0E2", ink: "#2A170A", mute: "#7A5B45", line: "#F1DFCF", acc: "#FF6B00" },
   gigafin: { dark: false, side: "#0E2A3D", bg: "#F2F5F4", card: "#FFFFFF", soft: "#EEF3F1", ink: "#0E2233", mute: "#5D6E7A", line: "#DDE5E2", acc: "#168643" },
-  magenta: { dark: false, side: "#3A0B2A", bg: "#FBF4F8", card: "#FFFFFF", soft: "#F8EEF4", ink: "#2A0E20", mute: "#715A68", line: "#EEDDE7", acc: "#DB1C82" },
+  oceano: { dark: false, side: "#0B2545", bg: "#F3F6FA", card: "#FFFFFF", soft: "#EEF3F9", ink: "#0B1B2E", mute: "#5A6B80", line: "#DCE4EE", acc: "#1F6FEB" },
+  ardosia: { dark: false, side: "#1E2433", bg: "#F4F5F7", card: "#FFFFFF", soft: "#EFF1F4", ink: "#151A24", mute: "#5E6675", line: "#E1E4EA", acc: "#4F46E5" },
+  areia: { dark: false, side: "#2B2420", bg: "#F7F4EF", card: "#FFFFFF", soft: "#F3EEE7", ink: "#231C17", mute: "#6E6258", line: "#E7DFD4", acc: "#C2571A" },
   grafite: { dark: true, side: "#0F1012", bg: "#15171B", card: "#1D2025", soft: "#23262B", ink: "#F2F3F5", mute: "#A3A8B2", line: "#30353D", acc: "#FF6B00" },
-  lilas: { dark: false, side: "#2A1B55", bg: "#F5F3FB", card: "#FFFFFF", soft: "#F1EEFA", ink: "#1D1538", mute: "#625C7A", line: "#E4DFF2", acc: "#7B3FE4" },
+  floresta: { dark: true, side: "#0B1411", bg: "#0F1A16", card: "#15231E", soft: "#1B2C26", ink: "#E9F2EE", mute: "#9DB3AA", line: "#27392F", acc: "#2FBF71" },
+  noturno: { dark: true, side: "#0A1020", bg: "#0D1526", card: "#141E33", soft: "#1A2640", ink: "#E8EEF8", mute: "#9AA8C0", line: "#26324A", acc: "#4C8DFF" },
 };
 const get = (k: string) => { try { return localStorage.getItem("iplay." + k); } catch { return null; } };
 const set = (k: string, v: string) => { try { localStorage.setItem("iplay." + k, v); } catch { /* sem armazenamento */ } };
@@ -19,7 +18,7 @@ export function paletteKey() {
   const k = get("pal");
   if (k && PALETTES[k]) return k;
   const t = get("theme");
-  return (t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) ? "indigo" : "iplay";
+  return (t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) ? "grafite" : "gigafin";
 }
 
 export function applyTheme() {
@@ -31,10 +30,10 @@ export function applyTheme() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", p.side);
 }
 
-/** Botão claro/escuro do Rotas: troca para a paleta IPLAY ou Índigo e vale no sistema todo. */
+/** Botão claro/escuro do Rotas: troca para a paleta Verde ou Grafite e vale no sistema todo. */
 export function toggleDark() {
   const dark = !PALETTES[paletteKey()].dark;
-  set("pal", dark ? "indigo" : "iplay"); set("theme", dark ? "dark" : "light");
+  set("pal", dark ? "grafite" : "gigafin"); set("theme", dark ? "dark" : "light");
   applyTheme();
 }
 

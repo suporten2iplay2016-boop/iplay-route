@@ -409,7 +409,7 @@ body.hasabar #toasts{top:76px}
  #toasts{left:16px;width:auto}
 }
 </style>
-<script>try{var p=localStorage.getItem("iplay.pal"),t=localStorage.getItem("iplay.theme"),d={indigo:1,noite:1,grafite:1};if(p)document.documentElement.dataset.theme=d[p]?"dark":"light";else if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var p=localStorage.getItem("iplay.pal"),t=localStorage.getItem("iplay.theme"),d={grafite:1,floresta:1,noturno:1};if(p)document.documentElement.dataset.theme=d[p]?"dark":"light";else if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <div id="root"><div class="loading"><div><div class="spin"></div>Carregando iPlay Tasks…</div></div></div>
@@ -421,14 +421,13 @@ body.hasabar #toasts{top:76px}
    sw = as 4 amostras exibidas no seletor */
 // mesmas paletas em src/theme.ts (Início, Rotas e Central de ajuda): ao mudar aqui, mude lá também
 const PALETTES={
- iplay:{name:'IPLAY',dark:false,side:'#1B1464',sideInk:'#FFFFFF',sideMute:'#C9C6F0',bg:'#F3F4F8',card:'#FFFFFF',soft:'#F4F5FA',ink:'#14123A',mute:'#646884',line:'#E3E5EE',acc:'#FF6B00',accInk:'#1B1464',accTx:'#B64F12',hi:'#EC1E8C',sw:['#1B1464','#F3F4F8','#FF6B00','#EC1E8C']},
- indigo:{name:'Índigo (escuro)',dark:true,side:'#0C0A26',sideInk:'#FFFFFF',sideMute:'#A9A6D6',bg:'#110E33',card:'#1A1645',soft:'#231F55',ink:'#EEEDFB',mute:'#A6A4C7',line:'#2E2A63',acc:'#FF6B00',accInk:'#0C0A26',accTx:'#FF6B00',hi:'#8EA2FF',sw:['#0C0A26','#1A1645','#FF6B00','#8EA2FF']},
- noite:{name:'Noite (escuro)',dark:true,side:'#0A0E16',sideInk:'#FFFFFF',sideMute:'#93A0B6',bg:'#0E1420',card:'#151D2B',soft:'#1C2637',ink:'#E8EDF5',mute:'#94A0B5',line:'#263247',acc:'#3B82F6',accInk:'#0A0E16',accTx:'#4B8CF6',hi:'#22C55E',sw:['#0A0E16','#151D2B','#22C55E','#3B82F6']},
- laranja:{name:'Laranja',dark:false,side:'#3A1E09',sideInk:'#FFFFFF',sideMute:'#E6C9B2',bg:'#FFF7EF',card:'#FFFFFF',soft:'#FFF0E2',ink:'#2A170A',mute:'#7A5B45',line:'#F1DFCF',acc:'#FF6B00',accInk:'#3A1E09',accTx:'#B44E04',hi:'#2F55D4',sw:['#3A1E09','#FFF7EF','#FF6B00','#2F55D4']},
  gigafin:{name:'Verde',dark:false,side:'#0E2A3D',sideInk:'#FFFFFF',sideMute:'#B5C9D6',bg:'#F2F5F4',card:'#FFFFFF',soft:'#EEF3F1',ink:'#0E2233',mute:'#5D6E7A',line:'#DDE5E2',acc:'#168643',accInk:'#FFFFFF',accTx:'#167C43',hi:'#2563EB',sw:['#0E2A3D','#F2F5F4','#168643','#2563EB']},
- magenta:{name:'Magenta',dark:false,side:'#3A0B2A',sideInk:'#FFFFFF',sideMute:'#E9C3D8',bg:'#FBF4F8',card:'#FFFFFF',soft:'#F8EEF4',ink:'#2A0E20',mute:'#715A68',line:'#EEDDE7',acc:'#DB1C82',accInk:'#FFFFFF',accTx:'#CB1B7A',hi:'#1B1464',sw:['#3A0B2A','#FBF4F8','#DB1C82','#1B1464']},
- grafite:{name:'Grafite (escuro)',dark:true,side:'#0F1012',sideInk:'#FFFFFF',sideMute:'#A3A8B2',bg:'#15171B',card:'#1D2025',soft:'#23262B',ink:'#F2F3F5',mute:'#A3A8B2',line:'#30353D',acc:'#FF6B00',accInk:'#0F1012',accTx:'#FF6B00',hi:'#EC1E8C',sw:['#0F1012','#1D2025','#FF6B00','#EC1E8C']},
- lilas:{name:'Lilás',dark:false,side:'#2A1B55',sideInk:'#FFFFFF',sideMute:'#CFC6F0',bg:'#F5F3FB',card:'#FFFFFF',soft:'#F1EEFA',ink:'#1D1538',mute:'#625C7A',line:'#E4DFF2',acc:'#7B3FE4',accInk:'#FFFFFF',accTx:'#7B3FE4',hi:'#FF6B00',sw:['#2A1B55','#F5F3FB','#7B3FE4','#FF6B00']}};
+ oceano:{name:'Oceano',dark:false,side:'#0B2545',sideInk:'#FFFFFF',sideMute:'#AFC2DA',bg:'#F3F6FA',card:'#FFFFFF',soft:'#EEF3F9',ink:'#0B1B2E',mute:'#5A6B80',line:'#DCE4EE',acc:'#1F6FEB',accInk:'#FFFFFF',accTx:'#1A5FCC',hi:'#0EA5A4',sw:['#0B2545','#F3F6FA','#1F6FEB','#0EA5A4']},
+ ardosia:{name:'Ardósia',dark:false,side:'#1E2433',sideInk:'#FFFFFF',sideMute:'#B7BECC',bg:'#F4F5F7',card:'#FFFFFF',soft:'#EFF1F4',ink:'#151A24',mute:'#5E6675',line:'#E1E4EA',acc:'#4F46E5',accInk:'#FFFFFF',accTx:'#4338CA',hi:'#F59E0B',sw:['#1E2433','#F4F5F7','#4F46E5','#F59E0B']},
+ areia:{name:'Areia',dark:false,side:'#2B2420',sideInk:'#FFFFFF',sideMute:'#D6C8BB',bg:'#F7F4EF',card:'#FFFFFF',soft:'#F3EEE7',ink:'#231C17',mute:'#6E6258',line:'#E7DFD4',acc:'#C2571A',accInk:'#FFFFFF',accTx:'#A84A14',hi:'#2F6F6A',sw:['#2B2420','#F7F4EF','#C2571A','#2F6F6A']},
+ grafite:{name:'Grafite (escuro)',dark:true,side:'#0F1012',sideInk:'#FFFFFF',sideMute:'#A3A8B2',bg:'#15171B',card:'#1D2025',soft:'#23262B',ink:'#F2F3F5',mute:'#A3A8B2',line:'#30353D',acc:'#FF6B00',accInk:'#0F1012',accTx:'#FF6B00',hi:'#EC1E8C',sw:['#0F1012','#15171B','#FF6B00','#EC1E8C']},
+ floresta:{name:'Floresta (escuro)',dark:true,side:'#0B1411',sideInk:'#FFFFFF',sideMute:'#9DB3AA',bg:'#0F1A16',card:'#15231E',soft:'#1B2C26',ink:'#E9F2EE',mute:'#9DB3AA',line:'#27392F',acc:'#2FBF71',accInk:'#0B1411',accTx:'#45D18A',hi:'#60A5FA',sw:['#0B1411','#0F1A16','#2FBF71','#60A5FA']},
+ noturno:{name:'Noturno (escuro)',dark:true,side:'#0A1020',sideInk:'#FFFFFF',sideMute:'#9AA8C0',bg:'#0D1526',card:'#141E33',soft:'#1A2640',ink:'#E8EEF8',mute:'#9AA8C0',line:'#26324A',acc:'#4C8DFF',accInk:'#0A1020',accTx:'#79A8FF',hi:'#FFB020',sw:['#0A1020','#0D1526','#4C8DFF','#FFB020']}};
 
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -479,10 +478,10 @@ const S={db:null,user:null,room:null,assets:null,uid:null,owner:false,team:{},ta
 let render=()=>{};
 
 // ---------- paleta ----------
-function applyPalette(k){const p=PALETTES[k]||PALETTES.iplay;const r=document.documentElement.style;
+function applyPalette(k){const p=PALETTES[k]||PALETTES.gigafin;const r=document.documentElement.style;
  const map={side:'--side',sideInk:'--side-ink',sideMute:'--side-mute',bg:'--bg',card:'--card',soft:'--soft',ink:'--ink',mute:'--mute',line:'--line',acc:'--acc',accInk:'--acc-ink',accTx:'--acc-tx',hi:'--hi'};
- for(const[a,b]of Object.entries(map))r.setProperty(b,p[a]);r.setProperty('color-scheme',p.dark?'dark':'light');S.pal=PALETTES[k]?k:'iplay'}
-function initPalette(){let k=store.get('pal');if(!PALETTES[k]){const t=document.documentElement.dataset.theme;const dark=t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches);k=dark?'indigo':'iplay'}applyPalette(k)}
+ for(const[a,b]of Object.entries(map))r.setProperty(b,p[a]);r.setProperty('color-scheme',p.dark?'dark':'light');S.pal=PALETTES[k]?k:'gigafin'}
+function initPalette(){let k=store.get('pal');if(!PALETTES[k]){const t=document.documentElement.dataset.theme;const dark=t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches);k=dark?'grafite':'gigafin'}applyPalette(k)}
 initPalette();
 const sw4=p=>`<span class="sw4">${p.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</span>`;
 
