@@ -50,7 +50,7 @@ ainda não foi calculado e o serviço está fora, o valor aparece com o selo **E
 1. Em [dash.cloudflare.com](https://dash.cloudflare.com) > **Workers e Pages > Criar aplicativo > Do repositório Git > Conectar GitHub**, escolha o repositório `iplay-route`.
 2. Comando de build: `npm run build`. Comando de implantação: `npx wrangler deploy` (já vem preenchido). A configuração está em `wrangler.jsonc`, incluindo `FIREBASE_PROJECT_ID`.
 3. Opcional, recomendado: em **Configurações > Variáveis e segredos**, crie o segredo `ORS_KEY` com uma chave gratuita de [openrouteservice.org](https://openrouteservice.org/dev/#/signup) (serviço de rotas reserva).
-4. O endereço fica `https://iplay-route.<subdominio>.workers.dev`. Adicione esse endereço em Firebase > Authentication > Configurações > Domínios autorizados.
+4. O endereço fica `https://sistema.<subdominio>.workers.dev`. Adicione esse endereço em Firebase > Authentication > Configurações > Domínios autorizados.
 
 A pasta `functions/` também permite publicar pelo Cloudflare Pages (saída `dist`), se preferir.
 
