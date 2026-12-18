@@ -1,4 +1,6 @@
 import "./styles.css";
+import "./base.css";
+import { toggleDark } from "./theme";
 import { registerSW } from "virtual:pwa-register";
 import { openStore, type Col } from "./data/store";
 import { S, U, Q, PLAN, saveU, saveQ, savePlan, setStore, store, LOC, TEAM, base, invalidateMatrix, matrix, regionsOf, openOsByLoc, TEAM_COLORS, serviceS, type View, type PlanRoute } from "./state";
@@ -340,7 +342,7 @@ function csvEsc(v: unknown) { const s = String(v ?? ""); return /[;"\n]/.test(s)
 const A: Record<string, (el: HTMLElement) => unknown> = {
   view: el => { U.view = el.dataset.v as View; saveU(); selLoc = null; setFocus(null); setDrag(null); draw(); },
   side: () => { U.sideOpen = !U.sideOpen; saveU(); draw(); invalidate(); },
-  theme: () => { const r = document.documentElement, dark = !(r.dataset.theme === "dark" || (!r.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches)); r.dataset.theme = dark ? "dark" : "light"; try { localStorage.setItem("iplay.theme", r.dataset.theme); } catch { /* */ } applyBase(); draw(); },
+  theme: () => { toggleDark(); applyBase(); draw(); },
   sound: () => { sound.on = !sound.on; try { localStorage.setItem("iplay.sound", sound.on ? "1" : "0"); } catch { /* */ } beep("ok"); draw(); },
   logout: async () => { if (await confirmDialog("Sair?", "Você precisará entrar com a conta Google de novo.", "Sair")) await store.signOut(); },
   base: el => { U.map = el.dataset.v as "ruas" | "sat"; saveU(); applyBase(); draw(); },

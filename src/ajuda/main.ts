@@ -1,5 +1,7 @@
 // Central de ajuda do Sistema iPlay: assistente de dúvidas, contatos Enel e guias passo a passo.
 import "./ajuda.css";
+import "../base.css";
+import "../theme";
 import { registerSW } from "virtual:pwa-register";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, onAuthStateChanged, type User } from "firebase/auth";

@@ -29,7 +29,7 @@ a.tool{display:flex;flex-direction:column;gap:10px;padding:22px;border-radius:va
 a.tool:nth-child(2){animation-delay:.05s}a.tool:nth-child(3){animation-delay:.1s}
 a.tool:hover{transform:translateY(-3px);box-shadow:var(--sh2)}
 a.tool:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c)}
-a.tool .ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+a.tool .ico{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
 a.tool h3{font-size:18px}a.tool p{margin:0;color:var(--mu)}a.tool .go{margin-top:auto;font-weight:600;color:var(--c)}
 .panel{background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);box-shadow:var(--sh);padding:20px;margin-bottom:18px;animation:up .4s var(--ease) both}
 .panel h2{font-size:17px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
@@ -42,11 +42,11 @@ a.tool h3{font-size:18px}a.tool p{margin:0;color:var(--mu)}a.tool .go{margin-top
 .tgl input{margin:0}.tgl.on{background:color-mix(in srgb,var(--c,var(--blue)) 14%,transparent);border-color:color-mix(in srgb,var(--c,var(--blue)) 40%,transparent)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .login{min-height:100vh;display:grid;place-items:center;padding:20px}
-.login .box{background:var(--sf);border-radius:22px;box-shadow:var(--sh2);padding:36px 32px;max-width:420px;text-align:center;animation:up .4s var(--ease) both}
+.login .box{background:var(--sf);border-radius:16px;box-shadow:var(--sh2);padding:36px 32px;max-width:420px;text-align:center;animation:up .4s var(--ease) both}
 .login img{height:56px}.login h2{margin:16px 0 6px}.login p{color:var(--mu)}
 .note{color:var(--mu);font-size:13px;margin:8px 0 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy2);color:#fff;padding:12px 18px;border-radius:12px;box-shadow:var(--sh2);z-index:50;animation:up .25s var(--ease) both}
 .toast.err{background:var(--bad)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-input[type=email],input[type=text]{min-height:40px;border:1px solid var(--ln);border-radius:10px;padding:0 12px;background:var(--sf);flex:1;min-width:220px}
+input[type=email],input[type=text]{min-height:40px;border:1px solid var(--ln);border-radius:12px;padding:0 12px;background:var(--sf);flex:1;min-width:220px}
 @media (max-width:640px){header.top .who span{display:none}.urow{grid-template-columns:40px 1fr}.urow .acts{grid-column:1/-1;justify-content:flex-start}}

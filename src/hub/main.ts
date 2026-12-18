@@ -1,5 +1,7 @@
 // Sistema iPlay: tela inicial, login, pedidos de acesso, usuários e importação dos dados do iPlay Tasks antigo.
 import "./hub.css";
+import "../base.css";
+import "../theme";
 import { registerSW } from "virtual:pwa-register";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, signInWithCredential, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
