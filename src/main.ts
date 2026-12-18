@@ -87,8 +87,12 @@ function shell() {
 /* ---------------- render ---------------- */
 let raf = 0, navHtml = "";
 function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; drawNow(); }); }
+/** Administrador do Sistema iPlay (no modo local, sem login, a pessoa é dona de tudo). Equipes, Ajustes, exclusões e importações ficam só com ele. */
+const isAdm = () => store.mode !== "firebase" || !!(S.users.find(u => u.id === store.user?.email.toLowerCase()) as any)?.admin;
+const adm = (html: string) => (isAdm() ? html : "");
 function drawNow() {
-  document.querySelectorAll<HTMLButtonElement>("#rail button").forEach(b => b.classList.toggle("on", b.dataset.v === U.view));
+  if (U.view === "config" && !isAdm() && S.loaded.has("users")) U.view = "rotas";
+  document.querySelectorAll<HTMLButtonElement>("#rail button").forEach(b => { b.classList.toggle("on", b.dataset.v === U.view); b.hidden = b.dataset.v === "config" && !isAdm(); });
   document.querySelectorAll<HTMLButtonElement>(".seg button").forEach(b => b.classList.toggle("on", b.dataset.v === U.map));
   $("#sndb").innerHTML = ic(sound.on ? "vol" : "mute"); $("#thb").innerHTML = ic(document.documentElement.dataset.theme === "dark" ? "sun" : "moon");
   const sy = $("#sync"); sy.className = "sync " + (syncState === "ok" ? "" : syncState);
@@ -172,12 +176,12 @@ function vLocs() {
   const q = norm(locQ), list = [...S.locs].filter(l => !q || norm(l.name).includes(q)).sort((a, b) => (a.base ? -1 : b.base ? 1 : a.name.localeCompare(b.name, "pt")));
   const osBy = openOsByLoc(), sel = selLoc ? LOC(selLoc) : null;
   return `<h2>Localidades</h2><p class="mu" style="margin:4px 0 10px">${S.locs.length - 1} localidades e a sede. Clique com o botão direito no mapa para cadastrar no ponto exato.</p>
-  <div class="row"><button class="btn sm" data-a="newLoc">${ic("plus", 15)} Nova localidade</button><button class="btn sec sm" data-a="impLocs">${ic("up", 15)} Importar CSV</button><button class="btn ghost sm" data-a="expLocs">${ic("dl", 15)} Exportar</button></div>
+  <div class="row"><button class="btn sm" data-a="newLoc">${ic("plus", 15)} Nova localidade</button>${adm(`<button class="btn sec sm" data-a="impLocs">${ic("up", 15)} Importar CSV</button>`)}<button class="btn ghost sm" data-a="expLocs">${ic("dl", 15)} Exportar</button></div>
   ${sel ? `<div class="card" style="margin-top:12px;border-color:#0050ff66"><div class="row"><b class="g1">${esc(sel.name)}</b><button class="ib" data-a="unsel">${ic("x", 14)}</button></div>
     <small>${sel.lat.toFixed(6)}, ${sel.lon.toFixed(6)} · ${sel.base ? "Sede (ponto de partida padrão)" : esc(reg.get(sel.id)?.name || "")} · ${(osBy.get(sel.id) || []).length} O.S. aberta(s)</small>
-    <div class="row" style="margin-top:8px"><button class="btn sec sm" data-a="editLoc" data-id="${esc(sel.id)}">${ic("edit", 14)} Editar</button><button class="btn sec sm" data-a="dragLoc" data-id="${esc(sel.id)}">${ic("pin", 14)} Arrastar no mapa</button><button class="btn sec sm" data-a="newOs" data-loc="${esc(sel.id)}">＋ O.S. aqui</button>${sel.base ? "" : `<button class="btn danger sm" data-a="delLoc" data-id="${esc(sel.id)}">${ic("trash", 14)}</button>`}</div></div>` : ""}
+    <div class="row" style="margin-top:8px"><button class="btn sec sm" data-a="editLoc" data-id="${esc(sel.id)}">${ic("edit", 14)} Editar</button><button class="btn sec sm" data-a="dragLoc" data-id="${esc(sel.id)}">${ic("pin", 14)} Arrastar no mapa</button><button class="btn sec sm" data-a="newOs" data-loc="${esc(sel.id)}">＋ O.S. aqui</button>${sel.base ? "" : adm(`<button class="btn danger sm" data-a="delLoc" data-id="${esc(sel.id)}">${ic("trash", 14)}</button>`)}</div></div>` : ""}
   ${multi.size ? `<div class="card" style="margin-top:8px"><div class="row"><b class="g1">${multi.size} selecionada(s)</b><button class="btn sm" data-a="multiToRoute">Montar rota</button><button class="btn sec sm" data-a="multiRegion">Definir região</button><button class="ib" data-a="multiClr">${ic("x", 14)}</button></div></div>` : ""}
-  <div class="sec-t"><h3 class="g1">Regiões</h3><button class="btn ghost sm" data-a="newRegion">＋ Região</button></div>
+  <div class="sec-t"><h3 class="g1">Regiões</h3>${adm(`<button class="btn ghost sm" data-a="newRegion">＋ Região</button>`)}</div>
   <div class="row">${regs.map(r => `<button class="chip" style="border:0;cursor:pointer;${U.hiddenRegions.includes(r.id) ? "opacity:.45" : ""}" data-a="togReg" data-id="${esc(r.id)}" title="Mostrar ou ocultar"><span class="dot" style="background:${esc(r.color)}"></span>${esc(r.name)}</button>`).join("")}</div>
   <small>Regiões automáticas juntam localidades a até 5 km. Crie regiões com nome e selecione localidades (Ctrl + clique ou Shift + arrastar) para fixá-las.</small>
   <input class="i" style="margin-top:14px" placeholder="Filtrar a lista…" data-in="locQ" value="${esc(locQ)}">
@@ -196,7 +200,7 @@ function vOS() {
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">${sel("st", [["abertas", "Abertas"], ...STAT.map(s => [s, s] as [string, string])], "Todos os status")}${sel("tm", [["-", "Sem equipe"], ...S.teams.map(t => [t.id, t.nome] as [string, string])], "Todas as equipes")}${sel("loc", S.locs.map(l => [l.id, l.name] as [string, string]), "Todas as localidades")}${sel("pr", PRIO.map(p => [p, p] as [string, string]), "Todas as prioridades")}</div>
   <div style="margin-top:10px">${a.map(o => `<div class="card clk" data-a="editOs" data-id="${esc(o.id)}"><div class="row"><b class="g1">#${esc(o.num)} · ${esc(o.cliente)}</b><span class="tag p-${esc(o.prio)}">${esc(o.prio)}</span></div>
     <small>${esc(LOC(o.loc)?.name || "Localidade removida")}${o.ref ? " · " + esc(o.ref) : ""}</small>
-    <div class="row" style="margin-top:6px"><span class="tag">${esc(o.tipo)}</span><span class="tag s-${esc(String(o.status).split(" ")[0])}">${esc(o.status)}</span><span class="tag">${esc(TEAM(o.equipe)?.nome || "Sem equipe")}</span><span class="g1"></span><button class="ib" data-a="locOs" data-id="${esc(o.loc)}" title="Ver no mapa">${ic("pin", 14)}</button><button class="ib" data-a="delOs" data-id="${esc(o.id)}" title="Excluir">${ic("trash", 14)}</button></div></div>`).join("") || `<div class="empty">Nenhuma O.S. ${S.os.length ? "com estes filtros" : "cadastrada"}.</div>`}</div>
+    <div class="row" style="margin-top:6px"><span class="tag">${esc(o.tipo)}</span><span class="tag s-${esc(String(o.status).split(" ")[0])}">${esc(o.status)}</span><span class="tag">${esc(TEAM(o.equipe)?.nome || "Sem equipe")}</span><span class="g1"></span><button class="ib" data-a="locOs" data-id="${esc(o.loc)}" title="Ver no mapa">${ic("pin", 14)}</button>${adm(`<button class="ib" data-a="delOs" data-id="${esc(o.id)}" title="Excluir">${ic("trash", 14)}</button>`)}</div></div>`).join("") || `<div class="empty">Nenhuma O.S. ${S.os.length ? "com estes filtros" : "cadastrada"}.</div>`}</div>
   <small style="display:block;margin-top:10px">CSV com cabeçalho: número; cliente; localidade; endereço; tipo; prioridade; equipe; status; obs (mesmo formato do sistema anterior).</small>`;
 }
 
@@ -204,8 +208,8 @@ function vOS() {
 function vTeams() {
   const by = new Map<string, OS[]>(); S.os.filter(isOpen).forEach(o => o.equipe && by.set(o.equipe, [...(by.get(o.equipe) || []), o]));
   return `<h2>Equipes</h2><p class="mu" style="margin:4px 0 10px">Equipes cadastradas aparecem na geração de rotas com nome, cor e ponto de partida próprios.</p>
-  <button class="btn sm" data-a="newTeam">${ic("plus", 15)} Nova equipe</button>
-  <div style="margin-top:10px">${S.teams.map(t => `<div class="card rc" style="--c:${esc(t.color || "#888")}"><div class="row"><span class="dot" style="background:${esc(t.color || "#888")}"></span><b class="g1">${esc(t.nome)}</b>${t.ativa === false ? '<span class="tag">Inativa</span>' : ""}<button class="ib" data-a="editTeam" data-id="${esc(t.id)}">${ic("edit", 14)}</button><button class="ib" data-a="delTeam" data-id="${esc(t.id)}">${ic("trash", 14)}</button></div>
+  ${adm(`<button class="btn sm" data-a="newTeam">${ic("plus", 15)} Nova equipe</button>`)}
+  <div style="margin-top:10px">${S.teams.map(t => `<div class="card rc" style="--c:${esc(t.color || "#888")}"><div class="row"><span class="dot" style="background:${esc(t.color || "#888")}"></span><b class="g1">${esc(t.nome)}</b>${t.ativa === false ? '<span class="tag">Inativa</span>' : ""}${adm(`<button class="ib" data-a="editTeam" data-id="${esc(t.id)}">${ic("edit", 14)}</button><button class="ib" data-a="delTeam" data-id="${esc(t.id)}">${ic("trash", 14)}</button>`)}</div>
     <small>${esc(t.membros || "Integrantes não informados")} · sai de ${esc(LOC(t.start || "")?.name || base()?.name || "")} · ${(by.get(t.id) || []).length} O.S. aberta(s)</small></div>`).join("") || `<div class="empty">Nenhuma equipe cadastrada. Sem cadastro, informe só a quantidade de equipes na tela de rotas.</div>`}</div>`;
 }
 
@@ -214,7 +218,7 @@ function vHist() {
   const days = [...new Set(S.routes.map(r => r.date))].sort().reverse().slice(0, 30);
   return `<h2>Rotas salvas</h2><p class="mu" style="margin:4px 0 10px">Rotas gravadas por qualquer pessoa da equipe, por dia.</p>
   ${days.map(d => { const rs = S.routes.filter(r => r.date === d); return `<div class="card"><div class="row"><b class="g1">${d.split("-").reverse().join("/")}</b><small>${rs.length} rota(s) · ${fmtKm(rs.reduce((a, r) => a + r.km * 1000, 0))}</small><button class="btn sec sm" data-a="loadDay" data-d="${esc(d)}">Abrir</button></div>
-    ${rs.map(r => `<div class="row" style="margin-top:6px"><span class="dot" style="background:${esc(r.color)}"></span><span class="g1">${esc(r.name)} · ${r.order.length} paradas · ${fmtKm(r.km * 1000)} · ${fmtMin(r.travelMin + r.serviceMin)}${r.estimated ? " · <b>estimado</b>" : ""}</span><button class="ib" data-a="copyLink" data-id="${esc(r.id)}" title="Copiar link">${ic("share", 14)}</button><button class="ib" data-a="delRoute" data-id="${esc(r.id)}" title="Excluir">${ic("trash", 14)}</button></div>`).join("")}</div>`; }).join("") || `<div class="empty">Nenhuma rota salva ainda.</div>`}`;
+    ${rs.map(r => `<div class="row" style="margin-top:6px"><span class="dot" style="background:${esc(r.color)}"></span><span class="g1">${esc(r.name)} · ${r.order.length} paradas · ${fmtKm(r.km * 1000)} · ${fmtMin(r.travelMin + r.serviceMin)}${r.estimated ? " · <b>estimado</b>" : ""}</span><button class="ib" data-a="copyLink" data-id="${esc(r.id)}" title="Copiar link">${ic("share", 14)}</button>${adm(`<button class="ib" data-a="delRoute" data-id="${esc(r.id)}" title="Excluir">${ic("trash", 14)}</button>`)}</div>`).join("")}</div>`; }).join("") || `<div class="empty">Nenhuma rota salva ainda.</div>`}`;
 }
 
 /* ---------- Ajustes ---------- */
@@ -427,7 +431,7 @@ const A: Record<string, (el: HTMLElement) => unknown> = {
   delRoute: async el => { if (await confirmDialog("Excluir rota salva?", "O link compartilhado deixa de funcionar.", "Excluir", true)) await store.del("routes", el.dataset.id!); },
   // ajustes
   fillMatrix: () => bgMatrix(true),
-  newUser: () => formDialog("Autorizar e-mail", [{ k: "email", l: "E-mail Google", req: true }, { k: "nome", l: "Nome" }, { k: "admin", l: "Administrador (pode autorizar outras pessoas)", t: "check" }], {}, async v => { const e = v.email.toLowerCase().trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return "E-mail inválido"; await store.set("users", e, { nome: v.nome, admin: !!v.admin }); toast("Acesso liberado para " + e); }),
+  newUser: () => formDialog("Autorizar e-mail", [{ k: "email", l: "E-mail Google", req: true }, { k: "nome", l: "Nome" }, { k: "admin", l: "Administrador (pode autorizar outras pessoas)", t: "check" }], {}, async v => { const e = v.email.toLowerCase().trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return "E-mail inválido"; await store.set("users", e, { nome: v.nome, admin: !!v.admin, active: true, tools: ["rotas", "tarefas", "ajuda"] }, true); toast("Acesso liberado para " + e); }),
   delUser: async el => { if (await confirmDialog("Remover acesso?", el.dataset.id!, "Remover", true)) await store.del("users", el.dataset.id!); },
   backup: () => download(`iplay-route-copia-${today()}.json`, JSON.stringify({ app: "iplay-route", at: new Date().toISOString(), locs: S.locs, os: S.os, teams: S.teams, regions: S.regions, routes: S.routes, settings: S.settings }, null, 1), "application/json"),
   impLegacy: () => formDialog("Importar dados", [{ k: "t", l: "Cole o texto copiado do console ou o conteúdo da cópia JSON", t: "area" }], {}, async v => importData(v.t)),

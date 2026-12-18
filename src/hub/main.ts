@@ -104,7 +104,7 @@ function home() {
 
 function paint() {
   const M = document.querySelector("#hmain"); if (!M) return;
-  if (view() === "usuarios") { M.innerHTML = `<div class="hello"><h1>Usuários e acessos</h1><p>Quem entra no Sistema iPlay e quais ferramentas cada pessoa usa.</p></div>${adminPanels()}`; return; }
+  if (view() === "usuarios" && me?.admin) { M.innerHTML = `<div class="hello"><h1>Usuários e acessos</h1><p>Quem entra no Sistema iPlay e quais ferramentas cada pessoa usa.</p></div>${adminPanels()}`; if (!bk.list && !bk.err) bkLoad(); return; }
   const now = new Date(), name = (me?.nome || user?.displayName || email()).split(" ")[0];
   const h = now.getHours(), hi = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
   const T = canUse(me, "tarefas"), R = canUse(me, "rotas");
@@ -162,10 +162,36 @@ function adminPanels() {
     <div class="row" style="margin-top:14px"><input type="email" id="nem" placeholder="Liberar um e-mail Google direto"><input type="text" id="nnm" placeholder="Nome" style="min-width:160px;flex:.6"><button class="btn sm pri" id="nadd">Liberar</button></div>
     <p class="note">Quem não está nesta lista não entra. Também dá para esperar a pessoa entrar e pedir acesso: o pedido aparece aqui em cima.</p>
   </section>
+  <section class="panel"><h2>Cópias de segurança</h2>
+    <p class="note" style="margin:0 0 12px">Todo dia às 03:00 o sistema guarda uma cópia do banco (as últimas 14 ficam disponíveis). Lembretes privados não entram. Para restaurar, baixe a cópia do dia e peça ao Claude.</p>
+    <div id="bk">${bkHtml()}</div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="bknow">Fazer uma cópia agora</button></div>
+  </section>
   <section class="panel"><h2>Importar dados do iPlay Tasks antigo</h2>
     <p class="note" style="margin:0 0 12px">Escolha o arquivo de backup (.json) que o Claude gerou. Pode importar mais de uma vez: os registros são substituídos, nada fica duplicado.</p>
     <label class="btn"><input type="file" id="imp" accept=".json,application/json" hidden>Escolher arquivo e importar</label>
   </section>`;
+}
+
+// ---- cópias de segurança (Worker /api/backup, só administradores) ----
+type BkItem = { d: string; at: number; n: number; size: number };
+let bk: { list?: BkItem[]; err?: string } = {};
+const kb = (n: number) => (n > 1e6 ? (n / 1e6).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB");
+function bkHtml() {
+  if (bk.err) return `<p class="note" style="margin:0">${esc(bk.err)}</p>`;
+  if (!bk.list) return `<p class="note" style="margin:0">Carregando…</p>`;
+  if (!bk.list.length) return `<p class="note" style="margin:0">Nenhuma cópia ainda. A primeira sai esta madrugada, ou clique em Fazer uma cópia agora.</p>`;
+  return bk.list.map(x => `<div class="urow"><div><b>${x.d.split("-").reverse().join("/")}</b><small>${x.n} registros · ${kb(x.size)}</small></div><div class="acts"><button class="btn sm" data-bk="${esc(x.d)}">Baixar</button></div></div>`).join("");
+}
+async function bkFetch(path = "", init: RequestInit = {}) {
+  const t = user ? await user.getIdToken() : "";
+  const r = await fetch("/api/backup" + path, { ...init, headers: { Authorization: "Bearer " + t } });
+  if (!r.ok || !(r.headers.get("content-type") || "").match(/json|octet/)) { let m = "servidor indisponível (HTTP " + r.status + ")"; try { m = (await r.json()).error || m; } catch { /* */ } throw new Error(m); }
+  return r;
+}
+async function bkLoad() {
+  try { bk = { list: (await (await bkFetch()).json()).list }; } catch (e) { bk = { err: "Cópias indisponíveis: " + (e as Error).message }; }
+  const el = document.getElementById("bk"); if (el) el.innerHTML = bkHtml();
 }
 
 const toolsOf = (attr: string, id: string) => [...document.querySelectorAll<HTMLInputElement>(`input[${attr}="${CSS.escape(id)}"]`)].filter(i => i.checked).map(i => i.dataset.tool!);
@@ -188,6 +214,11 @@ function bindAdmin() {
       else if (d.adm) { const u = users.find(x => x.id === d.adm)!; await setDoc(doc(db, "users", d.adm), { admin: !u.admin }, { merge: true }); }
       else if (d.act) { const u = users.find(x => x.id === d.act)!; await setDoc(doc(db, "users", d.act), { active: u.active === false }, { merge: true }); }
       else if (d.del) { if (confirm("Remover o acesso de " + d.del + " a todas as ferramentas?")) await deleteDoc(doc(db, "users", d.del)); }
+      else if (d.bk) {
+        const blob = await (await bkFetch("/" + d.bk)).blob();
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `sistema-iplay-copia-${d.bk}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }
+      else if (b.id === "bknow") { b.disabled = true; try { await bkFetch("/agora", { method: "POST" }); toast("Cópia feita."); await bkLoad(); } finally { b.disabled = false; } }
       else if (b.id === "nadd") {
         const e2 = $<HTMLInputElement>("#nem").value.trim().toLowerCase(), n = $<HTMLInputElement>("#nnm").value.trim();
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e2)) return toast("E-mail inválido", true);
@@ -222,7 +253,17 @@ async function importTasks(f: File) {
 }
 
 function startAdminData() {
-  unsubs.push(onSnapshot(collection(db, "users"), q => { users = q.docs.map(d => ({ ...(d.data() as any), id: d.id })); me = users.find(u => u.id === email()) || me; paint(); }, () => { /* */ }));
+  let fixed = false;
+  unsubs.push(onSnapshot(collection(db, "users"), q => {
+    users = q.docs.map(d => ({ ...(d.data() as any), id: d.id })); me = users.find(u => u.id === email()) || me; paint();
+    // cadastros antigos sem a lista de ferramentas valiam para todas; agora valem só para a Central de ajuda.
+    // Na primeira abertura do administrador, grava a lista explícita para ninguém perder o acesso que já tinha.
+    if (!fixed && !q.metadata.fromCache) {
+      fixed = true;
+      const old = users.filter(u => !Array.isArray(u.tools) && !u.admin);
+      if (old.length) { const b = writeBatch(db); old.forEach(u => b.set(doc(db, "users", u.id), { tools: TOOLS.map(t => t.id) }, { merge: true })); b.commit().catch(() => { /* só administradores */ }); }
+    }
+  }, () => { /* */ }));
   unsubs.push(onSnapshot(collection(db, "requests"), q => { reqs = q.docs.map(d => ({ ...(d.data() as any), id: d.id })).sort((a, b) => (a.at || 0) - (b.at || 0)); paint(); }, () => { /* */ }));
 }
 

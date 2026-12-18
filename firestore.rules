@@ -10,11 +10,19 @@ service cloud.firestore {
     function listed() { return signed() && exists(/databases/$(database)/documents/users/$(email())); }
     function allowed() { return isRoot() || (listed() && me().get('active', true) != false); }
     function admin() { return isRoot() || (allowed() && me().get('admin', false) == true); }
-    // ferramenta liberada para a pessoa (cadastro sem a lista "tools" = todas)
-    function tool(t) { return isRoot() || (allowed() && (!('tools' in me()) || t in me().tools)); }
+    // ferramenta liberada para a pessoa (administradores usam todas). Cadastro sem a lista "tools" não libera Rotas nem Tarefas.
+    function tool(t) { return isRoot() || (allowed() && (me().get('admin', false) == true || t in me().get('tools', []))); }
+    // só muda os campos listados
+    function only(ks) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(ks); }
+    function keeps(k) { return request.resource.data.get(k, null) == resource.data.get(k, null); }
 
-    // lista de acesso: todos os autorizados leem, só administradores alteram
-    match /users/{e} { allow read: if allowed() || (signed() && e == email()); allow write: if admin(); }
+    // lista de acesso: todos os autorizados leem; administradores alteram; só o administrador principal cria outros administradores
+    match /users/{e} {
+      allow read: if allowed() || (signed() && e == email());
+      allow create: if isRoot() || (admin() && request.resource.data.get('admin', false) == false);
+      allow update: if isRoot() || (admin() && e != email() && keeps('admin') && resource.data.get('admin', false) == false);
+      allow delete: if isRoot() || (admin() && resource.data.get('admin', false) == false);
+    }
     // pedidos de acesso: a própria pessoa cria o seu; administradores leem e apagam
     match /requests/{e} {
       allow create, update: if signed() && e == email() && request.resource.data.keys().hasOnly(['name', 'photo', 'at']);
@@ -22,20 +30,68 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // Rotas: rotas salvas e traçados têm leitura por link (id aleatório) para a página pública da equipe
-    match /routes/{id} { allow get: if true; allow list, create, update, delete: if tool('rotas'); }
-    match /legs/{id}   { allow get: if true; allow list, create, update, delete: if tool('rotas'); }
-
-    // Tarefas (iPlay Tasks, sem o chat)
-    match /t_tasks/{id} {
-      allow read, write: if tool('tarefas');
-      match /comments/{c} { allow read, write: if tool('tarefas'); }
+    // ---------------- Rotas ----------------
+    // rota salva: a página pública da equipe lê pelo link (código aleatório longo); só administradores apagam
+    match /routes/{id} {
+      allow get: if id.size() >= 24 || tool('rotas');
+      allow list, create, update: if tool('rotas');
+      allow delete: if tool('rotas') && admin();
     }
+    match /legs/{id} { allow get: if true; allow list, create, update, delete: if tool('rotas'); }
+    // localidades e O.S.: a equipe cadastra e edita; excluir e importar em massa é do administrador
+    match /locs/{id} { allow read, create, update: if tool('rotas'); allow delete: if tool('rotas') && admin(); }
+    match /os/{id}   { allow read, create, update: if tool('rotas'); allow delete: if tool('rotas') && admin(); }
+    // distâncias e trajetos calculados: qualquer pessoa da ferramenta grava (cálculo automático)
+    match /matrix/{id} { allow read, write: if tool('rotas'); }
+    // equipes, regiões e ajustes gerais: só administradores alteram (ajuste de trajeto "via:" a equipe pode fazer)
+    match /teams/{id}   { allow read: if tool('rotas'); allow write: if tool('rotas') && admin(); }
+    match /regions/{id} { allow read: if tool('rotas'); allow write: if tool('rotas') && admin(); }
+    match /settings/{id} { allow read: if tool('rotas'); allow write: if tool('rotas') && (admin() || id.matches('via:.*')); }
+    // histórico do Rotas: só acrescenta; ninguém além do administrador apaga
+    match /log/{id} { allow read, create: if tool('rotas'); allow update, delete: if tool('rotas') && admin(); }
+
+    // ---------------- Tarefas ----------------
+    // perfil da pessoa na equipe das Tarefas (e-mail -> perfil), gravado ao vincular o perfil
+    function myM() { return get(/databases/$(database)/documents/t_who/$(email())).data.m; }
+    function tAdmin() { return tool('tarefas') && admin(); }
+    match /t_who/{e} {
+      allow read: if tool('tarefas');
+      allow create, update: if tool('tarefas') && e == email() && request.resource.data.keys().hasOnly(['m'])
+        && get(/databases/$(database)/documents/t_team/$(request.resource.data.m)).data.uid == email();
+      allow delete: if tAdmin();
+    }
+    // equipe: só o administrador cadastra e edita; a pessoa só vincula o próprio e-mail a um perfil livre
+    match /t_team/{id} {
+      allow read: if tool('tarefas');
+      allow create, delete: if tAdmin();
+      allow update: if tAdmin() || (tool('tarefas') && resource.data.get('uid', null) == null && request.resource.data.uid == email() && only(['uid', 'linkedAt']));
+    }
+    // tarefa: todos criam; editam o administrador, os responsáveis e quem criou; apagam o administrador e quem criou
+    match /t_tasks/{id} {
+      allow read, create: if tool('tarefas');
+      allow update: if tAdmin() || (tool('tarefas') && keeps('createdBy')
+        && (myM() in resource.data.get('assignees', []) || resource.data.get('createdBy', '') == myM()));
+      allow delete: if tAdmin() || (tool('tarefas') && resource.data.get('createdBy', '') == myM());
+      match /comments/{c} {
+        allow read, create: if tool('tarefas');
+        allow update, delete: if tAdmin() || (tool('tarefas') && resource.data.get('by', '') == myM());
+      }
+    }
+    // lembretes da equipe: todos criam e marcam como feito; editam e apagam o administrador e quem criou
+    match /t_reminders/{id} {
+      allow read, create: if tool('tarefas');
+      allow update: if tAdmin() || (tool('tarefas') && (resource.data.get('by', '') == myM()
+        || only(['done', 'doneBy', 'doneAt', 'date', 'when', 'lastDoneBy', 'lastDoneAt'])));
+      allow delete: if tAdmin() || (tool('tarefas') && resource.data.get('by', '') == myM());
+    }
+    // histórico das Tarefas: só acrescenta; ninguém além do administrador altera ou apaga
+    match /t_log/{id} { allow read, create: if tool('tarefas'); allow update, delete: if tAdmin(); }
 
     // Lembretes privados: cada pessoa só lê e grava a própria pasta (t_priv/<seu e-mail>/rem). Nem administradores veem os dos outros.
     match /t_priv/{e}/rem/{id} { allow read, write: if tool('tarefas') && e == email(); }
 
-    // Central de ajuda: todos os usuários ativos consultam; só administradores editam contatos e guias.
+    // ---------------- Central de ajuda ----------------
+    // todos os usuários ativos consultam; só administradores editam contatos e guias.
     // Qualquer usuário pode mandar uma pergunta sem resposta (i_questions) para o administrador criar o guia.
     match /i_enel/{id}   { allow read: if allowed(); allow write: if admin(); }
     match /i_guides/{id} { allow read: if allowed(); allow write: if admin(); }
@@ -43,12 +99,6 @@ service cloud.firestore {
     match /i_questions/{id} {
       allow create: if allowed() && request.resource.data.by == email() && request.resource.data.q is string && request.resource.data.q.size() <= 300;
       allow read, delete: if admin();
-    }
-
-    // demais dados
-    match /{col}/{id} {
-      allow read, write: if (tool('rotas') && col in ['locs', 'os', 'teams', 'matrix', 'regions', 'settings', 'log'])
-                         || (tool('tarefas') && col in ['t_team', 't_log', 't_reminders']);
     }
   }
 }

@@ -88,7 +88,8 @@ export async function loadGeometry(r: PlanRoute): Promise<void> {
 /** Grava as rotas do plano no banco (aparecem para todos e ganham link de compartilhamento). */
 export async function savePlanToDb(): Promise<void> {
   const ops = PLAN.routes.map(r => {
-    const id = r.savedId || store.newId();
+    // código longo e aleatório (128 bits): o link público da rota não pode ser adivinhado
+    const id = r.savedId || "r" + [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
     r.savedId = id;
     const doc: Omit<SavedRoute, "id"> & { units: { loc: string; os: number }[]; points: { id: string; name: string; lat: number; lon: number }[] } = {
       date: PLAN.date || today(), name: r.name, team: r.team || "", color: r.color, start: r.start, ret: r.ret,

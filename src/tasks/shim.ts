@@ -6,7 +6,7 @@ import firebase from "firebase/compat/app";
 import "firebase/compat/auth";
 import "firebase/compat/firestore";
 import { firebaseConfig, emulator } from "../config";
-import { TASK_COLS } from "./common";
+import { TASK_COLS, canUse } from "./common";
 import { navItems, mountBottomBar } from "../shell/shell";
 import { makePush } from "./push";
 
@@ -40,7 +40,7 @@ auth.onAuthStateChanged(async u => {
   const email = (u.email || "").toLowerCase();
   let me: any = null;
   try { const d = await fs.doc("users/" + email).get(); me = d.exists ? d.data() : null; } catch { me = null; }
-  if (!me || me.active === false || (Array.isArray(me.tools) && !me.tools.includes("tarefas"))) { location.replace("/"); return; }
+  if (!me || me.active === false || !canUse(me, "tarefas")) { location.replace("/"); return; }
   started = true;
   const user = { id: async () => email, isOwner: async () => !!me.admin, email, name: u.displayName || email };
   (window as any).claude = { use: async (k: string) => (k === "db" ? db : k === "user" ? user : k === "assets" ? assets : null) };
