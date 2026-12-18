@@ -42,6 +42,7 @@ export function isDark() {
 export function initMap(el: HTMLElement, hooks: MapHooks) {
   H = hooks;
   map = L.map(el, { zoomControl: false, attributionControl: false, boxZoom: false }).setView([-3.75, -39.82], 11);
+  map.on("zoomend", () => requestAnimationFrame(declutter));
   lg.addTo(map); rg.addTo(map);
   Object.values(layers).forEach(t => t.on("tileerror", () => { if (++tileErr === 6) H.warn("Alguns blocos do mapa não carregaram. Verifique a internet ou troque o tipo de mapa."); }));
   applyBase();
@@ -92,13 +93,28 @@ export function renderMarkers(mode: "rotas" | "locs" | "other", selected: Set<st
     const m = L.marker([l.lat, l.lon], {
       draggable: dragId === l.id, keyboard: false, riseOnHover: true, zIndexOffset: l.base ? 400 : selected.has(l.id) ? 200 : 0,
       icon: L.divIcon({ className: "", iconSize: l.base ? [22, 22] : [14, 14], iconAnchor: l.base ? [11, 11] : [7, 7],
-        html: `<i class="${cls}" style="background:${l.base ? "" : r?.color || "#888"}">${badge}</i><span class="lbl">${esc(l.name)}</span>` }),
+        html: `<i class="${cls}" style="background:${l.base ? "" : r?.color || "#888"}">${badge}</i><span class="lbl" data-p="${l.base ? 3 : selected.has(l.id) || stops ? 2 : os.length ? 1 : 0}">${esc(l.name)}</span>` }),
       title: l.name,
     }).addTo(lg);
     m.on("click", e => H.click(l.id, e as L.LeafletMouseEvent));
     if (dragId === l.id) m.on("dragend", () => { const p = m.getLatLng(); H.moved(l.id, +p.lat.toFixed(6), +p.lng.toFixed(6)); });
   }
   if (!fitted && S.locs.length) { fitted = true; fitAll(); }
+  declutter();
+}
+
+/** Esconde nomes de localidades que ficariam em cima de outros (aparecem ao aproximar o mapa ou passar o mouse). */
+export function declutter() {
+  const box = map?.getContainer(); if (!box) return;
+  const els = [...box.querySelectorAll<HTMLElement>(".lbl")];
+  els.forEach(e => e.classList.remove("hid"));
+  const items = els.map(e => ({ e, p: +(e.dataset.p || (e.classList.contains("stoplbl") ? 4 : 0)), r: e.getBoundingClientRect() }))
+    .filter(x => x.r.width).sort((a, b) => b.p - a.p);
+  const placed: DOMRect[] = [];
+  for (const x of items) {
+    const r = x.r, hit = placed.some(q => r.left < q.right + 2 && r.right > q.left - 2 && r.top < q.bottom && r.bottom > q.top);
+    if (hit) x.e.classList.add("hid"); else placed.push(r);
+  }
 }
 
 export function fitAll() { if (S.locs.length) map.fitBounds(L.latLngBounds(S.locs.map(l => [l.lat, l.lon] as [number, number])).pad(0.08)); }
@@ -157,6 +173,7 @@ export function renderRoutes(fit = false, only?: string) {
     });
   }
   map.getContainer().classList.toggle("has-plan", PLAN.routes.length > 0);
+  declutter();
   if (fit && all.length) map.fitBounds(L.latLngBounds(all).pad(0.12), { animate: true, duration: 0.6 } as any);
 }
 const HOME = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';

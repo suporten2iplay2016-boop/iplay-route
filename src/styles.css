@@ -61,6 +61,8 @@ nav.rail .sp{flex:1}
 :root[data-theme=dark] #map{background:#1b1e2b}
 #side{width:340px;background:var(--sf);border-left:1px solid var(--ln);overflow:auto;padding:16px 16px 28px;transition:width .2s}
 #side.closed{width:0;padding:0;border:0;overflow:hidden}
+/* celular: o topo cabe numa linha (logo, nome, ícones); "Sincronizado" fica só com a bolinha */
+@media (max-width:640px){header.top{gap:6px;padding:0 8px}header.top>*{flex-shrink:0}header.top .grow{flex:1 1 0;flex-shrink:1}header.top .brand{gap:6px;font-size:15px}header.top .brand img{height:22px;width:auto}header.top .tb{width:32px;height:32px}header.top>a.tb[href="/"]{display:none}.sync span{display:none}}
 @media (max-width:1280px){#side{position:absolute;right:0;top:56px;bottom:0;z-index:1100;box-shadow:var(--sh2)}}
 @media (max-width:900px){body{overflow:auto}#app{height:auto;min-height:100vh}.body{grid-template-columns:1fr;grid-template-rows:auto auto 60vh auto}nav.rail{flex-direction:row;overflow:auto}nav.rail .sp{display:none}#panel{border:0}#side{position:static;width:auto}}
 
@@ -94,6 +96,7 @@ nav.rail .sp{flex:1}
 .pin.foc{transform:scale(1.35)}
 .pin .n{position:absolute;top:-10px;right:-12px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--org);color:#fff;font:700 10.5px/17px var(--f);text-align:center;border:1.5px solid #fff}
 .lbl{position:absolute;left:18px;top:-3px;white-space:nowrap;font:600 12px var(--f);color:#14123A;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
+.lbl.hid{opacity:0;transition:opacity .15s}.leaflet-marker-icon:hover .lbl.hid{opacity:1;z-index:2}
 .map-dark .lbl{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 4px #000}
 .stop{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:3px solid #fff;color:#fff;font:700 12px var(--f);box-shadow:0 2px 8px #16143a66;transition:transform .2s var(--ease)}
 .stop:hover{transform:scale(1.15)}.stop.home{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,#1F1A6E,#3A2FB0)}

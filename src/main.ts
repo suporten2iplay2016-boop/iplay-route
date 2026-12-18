@@ -132,6 +132,7 @@ function vRotas() {
   <label class="chk" style="margin-top:10px"><input type="checkbox" data-ch="ret" ${Q.ret ? "checked" : ""}> Retornar ao ponto de partida</label>
   ${stepT("3", "Gerar", "Sequência e divisão calculadas por tempo de estrada")}
   <button class="btn w" data-a="gen" ${busy || !ids.length ? "disabled" : ""}>${busy ? '<span class="spin" style="width:18px;height:18px;border-width:2px"></span> Calculando…' : slots.length > 1 ? `Gerar rotas para ${Math.min(slots.length, ids.length)} equipes` : "Gerar rota otimizada"}</button>
+  ${!busy && !ids.length ? `<p class="mu" style="text-align:center;font-size:12.5px;margin:6px 0 0">Escolha ao menos uma parada para gerar a rota.</p>` : ""}
   ${PLAN.routes.length ? `<div class="row" style="margin-top:14px"><h3 class="g1">Resultado</h3><button class="btn ghost sm" data-a="clrPlan">Limpar do mapa</button></div>${PLAN.routes.map(routeCard).join("")}
     <div class="card noprint" style="margin-top:10px"><div class="row"><button class="btn navy sm" data-a="savePlan">${ic("save", 15)} ${PLAN.routes.every(r => r.savedId) ? "Salvo" : "Salvar e compartilhar"}</button>${PLAN.routes.some(r => r.team) ? `<button class="btn sec sm" data-a="assign">Atribuir O.S. às equipes</button>` : ""}<button class="btn sec sm" data-a="print">${ic("print", 15)} Imprimir</button><button class="btn sec sm" data-a="csvPlan">${ic("dl", 15)} CSV</button></div></div>` : ""}`;
 }
