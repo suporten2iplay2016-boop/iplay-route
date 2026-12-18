@@ -488,7 +488,8 @@ const sw4=p=>`<span class="sw4">${p.sw.map(c=>`<i style="background:${c}"></i>`)
 
 const mem=id=>S.team[id];
 const me=()=>S.team[S.me];
-const isAdmin=()=>me()?.role==='admin';
+// administrador = o mesmo do Sistema iPlay (users/<e-mail>.admin); as regras do banco usam o mesmo critério
+const isAdmin=()=>!!S.owner;
 const active=()=>Object.values(S.team).filter(m=>m.active!==false).sort((a,b)=>(a.order??99)-(b.order??99)||String(a.name).localeCompare(b.name));
 const photo=m=>{if(!m||!m.photo)return '';if(PHOTO_OK.test(m.photo))return m.photo;if(ID_OK.test(m.photo))return '/_blob/'+encodeURIComponent(m.photo);return ''};
 const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
@@ -597,7 +598,7 @@ function shell(){const now=new Date();
  <main><header class="top"><button class="burger" data-act="burger" aria-label="Abrir menu">${ic('menu',22)}</button><div><h1 id="vt"></h1><div class="date">${DIAS[now.getDay()]}, ${dm(now)} de ${now.getFullYear()}</div></div><div class="right"><div class="online" id="online"></div><button class="btn" id="fsbtn" data-act="fs" style="width:44px;padding:0" aria-label="Tela cheia" title="Tela cheia">${ic('fs')}</button><button class="btn pri" data-new="">${ic('plus')}<span>Nova tarefa</span></button></div></header><section id="vbody"></section></main></div>`}
 function unreadTotal(){return chans().reduce((s,c)=>s+unread(c.id),0)}
 function paintChrome(){if(!$('#hubnav'))return;const late=visible().filter(isLate).length;const un=unreadTotal();const cnt={tasks:late,chat:un,lembretes:remDue().length};
- const kids=VIEWS.map(([k,l,i])=>`<button type="button" class="${S.view===k?'on':''}" data-nav="${k}">${ic(i,17)}${l}${cnt[k]?`<span class="cnt" title="${k==='tasks'?'Atrasadas':k==='lembretes'?'Lembretes vencidos':'Mensagens não lidas'}">${cnt[k]}</span>`:''}</button>`).join('');
+ const kids=VIEWS.filter(v=>v[0]!=='panel'||isAdmin()).map(([k,l,i])=>`<button type="button" class="${S.view===k?'on':''}" data-nav="${k}">${ic(i,17)}${l}${cnt[k]?`<span class="cnt" title="${k==='tasks'?'Atrasadas':k==='lembretes'?'Lembretes vencidos':'Mensagens não lidas'}">${cnt[k]}</span>`:''}</button>`).join('');
  $('#hubnav').innerHTML=window.__sysNav?window.__sysNav(kids):`<div class="kids">${kids}</div>`;
  const p=PALETTES[S.pal];$('#palbtn').innerHTML=`${sw4(p)}${esc(p.name)}${ic('up',16)}`;
  const m=me();$('#meCard').innerHTML=`<div class="me">${av(S.me,36,false)}<div><b>${esc(m.name)}</b><small>${m.role==='admin'?'Líder':'Colaborador'}</small></div></div>`;
@@ -811,7 +812,7 @@ function taskCheck(){if(!S.me||!S.booted||!S.tasks)return;const now=Date.now(),H
 // repetição: o lembrete acontece neste dia?
 function occurs(r,day){const base=parseL(r.date);if(!base)return false;const b=sod(base),d=sod(day);if(+d===+b)return true;if(r.done||!r.recur||r.recur==='none'||d<b)return false;
  if(r.recur==='daily')return true;if(r.recur==='weekdays')return d.getDay()>0&&d.getDay()<6;if(r.recur==='weekly')return d.getDay()===b.getDay();if(r.recur==='monthly')return d.getDate()===b.getDate();return false}
-function nextDate(r){const b=parseL(r.date);let d=sod(b);const t=sod(new Date());const step=x=>{const y=new Date(x);if(r.recur==='monthly')y.setMonth(y.getMonth()+1);else if(r.recur==='weekly')y.setDate(y.getDate()+7);else{y.setDate(y.getDate()+1);if(r.recur==='weekdays')while(y.getDay()===0||y.getDay()===6)y.setDate(y.getDate()+1)}return y};
+function remNextDate(r){const b=parseL(r.date);let d=sod(b);const t=sod(new Date());const step=x=>{const y=new Date(x);if(r.recur==='monthly')y.setMonth(y.getMonth()+1);else if(r.recur==='weekly')y.setDate(y.getDate()+7);else{y.setDate(y.getDate()+1);if(r.recur==='weekdays')while(y.getDay()===0||y.getDay()===6)y.setDate(y.getDate()+1)}return y};
  d=step(d);while(d<t)d=step(d);return dkey(d)}
 const shortDay=d=>{const l=dayLabel(d);return /^(Hoje|Ontem)/.test(l)?l:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
 function remCard(r,day){const d=remAt(r);const proj=dkey(day)!==r.date;const late=!r.done&&!proj&&d<=new Date();const can=r.priv||r.by===S.me||isAdmin();const kc=r.priv&&!r.done&&!late?'var(--ink)':r.done?'var(--s-done)':late?'var(--s-late)':'var(--acc)';
@@ -860,7 +861,7 @@ function remForm(id){const r=id?S.rem[id]:null;if(id&&!r)return;const sel=S.rm?.
     if(r){await S.db.doc(remPath(r)).delete();if(!r.priv)log('remdel',{title:r.title},'virou privado')}else if(!priv)log('rem',{title:d.title},`para ${dayLabel(parseL(date))}${d.time?' '+d.time:''}`)}
    S.rm={...(S.rm||{}),y:+date.slice(0,4),m:+date.slice(5,7)-1,sel:date};mclose();toast(r?'Lembrete atualizado.':priv?'Lembrete privado criado. Só você vê.':'Lembrete criado para a equipe.');if(S.view==='lembretes')paint()}catch(e){fail(e);q('#r-ok').disabled=false}}}
 async function remToggle(id){const r=S.rem[id];if(!r)return;
- if(!r.done&&r.recur&&r.recur!=='none'){const nd=nextDate(r);try{await S.db.doc(remPath(r)).update({date:nd,when:nd+'T'+(r.time||'08:00'),lastDoneBy:S.me,lastDoneAt:Date.now()});if(!r.priv)log('remdone',{title:r.title},`próximo: ${dayLabel(parseL(nd))}`);toast('Feito. Próximo aviso: '+dayLabel(parseL(nd))+'.')}catch(e){fail(e)}return}
+ if(!r.done&&r.recur&&r.recur!=='none'){const nd=remNextDate(r);try{await S.db.doc(remPath(r)).update({date:nd,when:nd+'T'+(r.time||'08:00'),lastDoneBy:S.me,lastDoneAt:Date.now()});if(!r.priv)log('remdone',{title:r.title},`próximo: ${dayLabel(parseL(nd))}`);toast('Feito. Próximo aviso: '+dayLabel(parseL(nd))+'.')}catch(e){fail(e)}return}
  const done=!r.done;try{await S.db.doc(remPath(r)).update(done?{done:true,doneBy:S.me,doneAt:Date.now()}:{done:false,doneBy:null,doneAt:null});if(done&&!r.priv)log('remdone',{title:r.title},'')}catch(e){fail(e)}}
 function remDel(id){const r=S.rem[id];if(!r)return;confirmBox('Excluir lembrete?',r.priv?`“${r.title}” será apagado.`:`“${r.title}” some para toda a equipe.`,'Excluir',async()=>{try{await S.db.doc(remPath(r)).delete();if(!r.priv)log('remdel',{title:r.title},'')}catch(e){fail(e)}})}
 const EMO='😀 😂 😊 😍 😎 🤔 😅 😢 😡 😴 👍 👎 👏 🙏 💪 👀 🙌 🤝 👋 ✅ ❌ ⚠️ 🔥 🎉 ❤️ 💡 📌 📞 📅 ⏰ 🚀 ☕'.split(' ');
@@ -875,7 +876,7 @@ function paint(){if(!S.me)return;paintChrome();const vb=$('#vbody');if(!vb)retur
  vb.innerHTML=({tasks:vTasks,lembretes:vRem,panel:vPanel,config:vConfig}[S.view]||vTasks)();
  if(S.view==='tasks'&&qa.t!=null){$('#qa-t').value=qa.t;if(qa.w&&[...$('#qa-who').options].some(o=>o.value===qa.w))$('#qa-who').value=qa.w;$('#qa-due').value=qa.d||'';$('#qa-dt').value=qa.dt||'';$('#qa-dt').hidden=qa.d!=='custom'}
  if(keep){const el=document.getElementById(keep.id);if(el){if(el.value!==keep.v)el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch{}}}}
-function go(v){if(!TITLES[v])v='tasks';S.view=v;if(v==='chat'&&innerWidth>680)S.chOpen=true;try{history.replaceState(null,'','#'+v)}catch{}$('#side')?.classList.remove('open');$('#vbody').innerHTML='';paint();window.scrollTo(0,0)}
+function go(v){if(!TITLES[v]||(v==='panel'&&!isAdmin()))v='tasks';S.view=v;if(v==='chat'&&innerWidth>680)S.chOpen=true;try{history.replaceState(null,'','#'+v)}catch{}$('#side')?.classList.remove('open');$('#vbody').innerHTML='';paint();window.scrollTo(0,0)}
 
 // ---------- telas de entrada ----------
 function brand(inner){return `<div class="gate"><div class="gb"><img src="img/logo_white.png" alt="iPlay Telecom"><div><h1>Tarefas e lembretes do suporte interno, num só lugar.</h1><p>Cada ação fica registrada com nome, data e hora.</p></div><div class="stripe"><i style="background:#0057FF"></i><i style="background:#FF6B00"></i><i style="background:#EC1E8C"></i></div></div><div class="pick">${inner}</div></div>`}
@@ -1070,15 +1071,17 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(S.bo
 
 async function claim(mid){const ref=S.db.doc('team/'+mid);try{
  const s=await ref.get();const d=s.data();if(!s.exists||d.uid){toast('Este perfil já foi vinculado.',true);return}if(Object.values(S.team).some(m=>m.uid===S.uid)){toast('Sua conta já tem um perfil.',true);return}
- await ref.update({uid:S.uid,linkedAt:Date.now()});S.me=mid;log('member',null,`entrou no sistema como ${d.name}`)}catch(e){fail(e)}}
+ await ref.update({uid:S.uid,linkedAt:Date.now()});S.me=mid;S.whoSet=1;S.db.doc('who/'+S.uid).set({m:mid}).catch(()=>{});log('member',null,`entrou no sistema como ${d.name}`)}catch(e){fail(e)}}
 
 // ---------- início ----------
-function resolveMe(){const m=Object.values(S.team).find(x=>x.uid&&x.uid===S.uid&&x.active!==false);S.me=m?m.id:null}
+function resolveMe(){const m=Object.values(S.team).find(x=>x.uid&&x.uid===S.uid&&x.active!==false);S.me=m?m.id:null;
+ // liga o e-mail ao perfil para as regras do banco saberem quem é o responsável de cada tarefa
+ if(S.me&&S.whoSet!==S.me){S.whoSet=S.me;S.db?.doc('who/'+S.uid).set({m:S.me}).catch(()=>{})}}
 async function boot(){const C=window.claude;if(!C||!C.use){S.err='nodb';gate();return}
  const[db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db){S.err='nodb';gate();return}S.db=db;S.user=user;
  S.uid=user?await user.id():null;S.owner=user?!!(await user.isOwner()):false;gate();if(!S.uid)return;
  const timer=setTimeout(()=>{S.slow=true;render()},10000);
- db.collection('team').onSnapshot(s=>{S.team=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(!s.metadata.fromCache){S.ready.team=true;clearTimeout(timer);S.slow=false}resolveMe();if(S.booted&&S.me)startChat();render()},()=>{S.ready.team=true;render()});
+ db.collection('team').onSnapshot(s=>{S.team=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));if(s.metadata.fromCache&&s.size)S.ready.team=true;/* cópia guardada: mostra na hora, o servidor atualiza em seguida */if(!s.metadata.fromCache){S.ready.team=true;clearTimeout(timer);S.slow=false}resolveMe();if(S.booted&&S.me)startChat();render()},()=>{S.ready.team=true;render()});
  let tReady=false;db.collection('tasks').onSnapshot(s=>{const prev=S.tasks||{};S.tasks=Object.fromEntries(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
   if(tReady&&S.me)for(const c of s.docChanges()){if(c.type==='removed')continue;const t=S.tasks[c.doc.id];if(!t||!asg(t).includes(S.me)||t.status==='done')continue;const by=c.type==='added'?t.createdBy:t.updatedBy;if(!by||by===S.me)continue;if(c.type==='modified'&&(!prev[t.id]||asg(prev[t.id]).includes(S.me)))continue;
    alertPush({kind:'task',key:'t:'+t.id,id:t.id,title:t.title,lines:[`${first(by)} atribuiu a você`+(t.due?` · prazo ${dayLabel(parseL(t.due))}${t.due.length>10?' '+t.due.slice(11,16):''}`:'')],btn:['Abrir','tasks'],ntitle:'📋 Nova tarefa para você',nbody:t.title})}

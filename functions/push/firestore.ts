@@ -71,10 +71,10 @@ const toDoc = (d: any): Doc => { const path = String(d.name).split("/documents/"
 export type Filter = [field: string, op: "EQUAL" | "IN" | "GREATER_THAN" | "LESS_THAN_OR_EQUAL", value: any];
 
 /** Consulta uma coleção. parent = caminho do documento pai (ex.: "t_priv/fulano@x.com") ou "" para a raiz. */
-export async function query(env: FsEnv, collection: string, filters: Filter[], parent = ""): Promise<Doc[]> {
+export async function query(env: FsEnv, collection: string, filters: Filter[], parent = "", allDescendants = false): Promise<Doc[]> {
   const ff = filters.map(([f, op, v]) => ({ fieldFilter: { field: { fieldPath: f }, op, value: toValue(v) } }));
   const where = ff.length === 1 ? ff[0] : ff.length ? { compositeFilter: { op: "AND", filters: ff } } : undefined;
-  const res = await call(env, root(env) + (parent ? "/" + seg(parent) : "") + ":runQuery", { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }], ...(where ? { where } : {}) } }) });
+  const res = await call(env, root(env) + (parent ? "/" + seg(parent) : "") + ":runQuery", { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection, ...(allDescendants ? { allDescendants: true } : {}) }], ...(where ? { where } : {}) } }) });
   return (res || []).filter((x: any) => x.document).map((x: any) => toDoc(x.document));
 }
 

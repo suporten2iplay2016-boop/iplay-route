@@ -1,7 +1,7 @@
 // Itens compartilhados entre o Sistema iPlay e as ferramentas.
 
 /** Nome das coleções do Tasks no Firestore (prefixo t_ para não misturar com o Route). */
-export const TASK_COLS: Record<string, string> = { tasks: "t_tasks", team: "t_team", log: "t_log", reminders: "t_reminders", priv: "t_priv" };
+export const TASK_COLS: Record<string, string> = { tasks: "t_tasks", team: "t_team", log: "t_log", reminders: "t_reminders", priv: "t_priv", who: "t_who" };
 
 /** Ferramentas do Sistema iPlay. Uma nova ferramenta entra aqui e nas regras do Firestore. */
 export const TOOLS = [
@@ -15,4 +15,5 @@ export type ToolId = string;
 export const TOGGLE_TOOLS = TOOLS.filter(t => !t.all);
 
 /** Pode usar a ferramenta? Sem a lista "tools" no cadastro = todas (cadastros antigos do Route). */
-export const canUse = (u: { tools?: string[] } | null | undefined, t: string) => !!u && (!Array.isArray(u.tools) || u.tools.includes(t) || !!TOOLS.find(x => x.id === t)?.all);
+/** Ferramenta liberada? Administradores usam todas. Cadastro sem a lista "tools" só abre as ferramentas de todos (Central de ajuda), igual às regras do banco. */
+export const canUse = (u: { tools?: string[]; admin?: boolean } | null | undefined, t: string) => !!u && (!!u.admin || (Array.isArray(u.tools) && u.tools.includes(t)) || !!TOOLS.find(x => x.id === t)?.all);
