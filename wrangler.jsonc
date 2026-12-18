@@ -1,6 +1,6 @@
 {
   // Cloudflare Workers: publica o Sistema iPlay (dist/), as funções de rotas (/api/*) e os anexos (/_blob/*).
-  "name": "iplay-route",
+  "name": "sistema",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
