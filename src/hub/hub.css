@@ -54,7 +54,7 @@ input[type=email],input[type=text]{min-height:40px;border:1px solid var(--ln);bo
 /* ---------- menu lateral + painel do dia ---------- */
 .lay{display:flex;min-height:100vh;align-items:stretch}
 .lay>.col{flex:1;min-width:0}
-.lay main{max-width:1180px;padding:28px 32px 60px}
+.lay main{max-width:none;margin:0;padding:28px clamp(20px,3vw,40px) 60px}
 header.mtop{display:none}
 @media (max-width:900px){header.mtop{display:flex;position:sticky;top:0;z-index:20}.lay main{padding:20px 16px 40px}}
 .hello h1{font-size:28px;font-weight:800}
