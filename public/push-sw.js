@@ -9,6 +9,10 @@ self.addEventListener("push", e => {
       const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       if (cs.some(c => c.focused && c.visibilityState === "visible" && new URL(c.url).pathname.startsWith("/tarefas"))) return;
     }
+    // faixa colorida por tipo de aviso (imagem grande no Windows/Android)
+    const tag = String(d.tag || ""), t0 = String(d.title || "");
+    const kind = d.kind || (d.test ? "teste" : tag === "resumo" ? "resumo" : tag === "atrasadas" || t0.startsWith("🔴") ? "atrasada" : tag.startsWith("r:") ? "lembrete" : tag.startsWith("t:") ? "prazo" : "");
+    const acts = Array.isArray(d.actions) && d.tok ? d.actions.slice(0, 2) : [{ action: "open", title: "Abrir o sistema" }];
     await self.registration.showNotification(d.title || "Sistema iPlay", {
       body: d.body || "",
       tag: d.tag || undefined,
@@ -18,7 +22,8 @@ self.addEventListener("push", e => {
       icon: "/img/icon-192.png",
       badge: "/img/favicon.png",
       vibrate: [300, 120, 300, 120, 300],
-      actions: Array.isArray(d.actions) && d.tok ? d.actions.slice(0, 2) : [],
+      image: kind ? "/img/aviso/" + kind + ".jpg" : undefined,
+      actions: acts,
       data: d,
     });
   })());
@@ -27,7 +32,7 @@ self.addEventListener("push", e => {
 self.addEventListener("notificationclick", e => {
   const n = e.notification, d = n.data || {};
   n.close();
-  if (e.action && d.tok) {
+  if (e.action && e.action !== "open" && d.tok) {
     e.waitUntil((async () => {
       let ok = false, msg = "";
       try {

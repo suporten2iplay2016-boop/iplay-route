@@ -14,7 +14,7 @@ import { newVapid, sendPush, type Vapid } from "../push/webpush";
 export interface PKV { get(k: string, t: "json"): Promise<any>; put(k: string, v: string): Promise<void> }
 export type PushEnv = FsEnv & { FILES?: PKV; PUSH_SUBJECT?: string };
 
-type SubRec = { email: string; endpoint: string; p256dh: string; auth: string; leads: number[]; ua: string; at: number };
+type SubRec = { email: string; endpoint: string; p256dh: string; auth: string; leads: number[]; ua: string; at: number; origin?: string };
 type Subs = Record<string, SubRec>;
 type Snooze = { at: string; e: string; d: Msg };
 export type Msg = { title: string; body: string; tag: string; url: string; actions?: { action: string; title: string }[]; tok?: string; test?: boolean };
@@ -22,7 +22,7 @@ export type Msg = { title: string; body: string; tag: string; url: string; actio
 const K_VAPID = "push:vapid", K_SUBS = "push:subs", K_SNOOZE = "push:snooze";
 /** Antecedências possíveis (minutos). 0 = na hora do prazo, sempre enviado. */
 export const LEADS = [0, 15, 60, 1440];
-const SUBJECT = (env: PushEnv) => env.PUSH_SUBJECT || "https://iplay-route.suporten2-iplay2016.workers.dev";
+const SUBJECT = (env: PushEnv) => env.PUSH_SUBJECT || "https://sistema.iplaytelecom.workers.dev";
 
 // Horário de Fortaleza (UTC-3, sem horário de verão), no mesmo formato dos prazos: 'AAAA-MM-DDTHH:MM'
 export const lmin = (ts: number) => new Date(ts - 3 * 3600e3).toISOString().slice(0, 16);
@@ -70,9 +70,14 @@ export async function handlePush(req: Request, env: PushEnv, path: string): Prom
     if (!/^[\w-]{80,100}$/.test(p256dh) || !/^[\w-]{16,30}$/.test(auth)) return json({ error: "chaves inválidas" }, 400);
     const leads = LEADS.filter(l => l && Array.isArray(body.leads) && body.leads.includes(l));
     const rec: SubRec = { email, endpoint: ep, p256dh, auth, leads, ua: (req.headers.get("user-agent") || "").slice(0, 140), at: Date.now() };
+    const origin = (req.headers.get("origin") || new URL(req.url).origin).slice(0, 120);
+    rec.origin = origin;
+    // a mesma pessoa com assinatura do endereço antigo: apaga, para não chegar aviso duplicado
+    let gone = false;
+    for (const [k, s] of Object.entries(subs)) if (k !== id && s.email === email && s.origin !== origin) { delete subs[k]; gone = true; }
     const old = subs[id];
     // só grava quando algo mudou (o plano gratuito do KV permite 1.000 gravações por dia)
-    if (!old || old.email !== email || old.p256dh !== p256dh || old.auth !== auth || old.leads.join() !== leads.join() || Date.now() - old.at > 20 * 86400e3) {
+    if (gone || !old || old.origin !== origin || old.email !== email || old.p256dh !== p256dh || old.auth !== auth || old.leads.join() !== leads.join() || Date.now() - old.at > 20 * 86400e3) {
       subs[id] = rec; await env.FILES.put(K_SUBS, JSON.stringify(subs));
     }
     return json({ ok: true, server: !!env.FIREBASE_SA });
